@@ -182,3 +182,9 @@ Re-run after refreshing assets to keep attributions up to date.
 | Asset | Licence | Source |
 |---|---|---|
 | Thai letter, vowel and digit centre lines (`trace-letters/glyphs-th.js`) — traced from the TH Sarabun PSK font | Free to use, modify and redistribute (Thai government font licence) | [TH Sarabun PSK](https://www.f0nt.com/release/th-sarabun-psk/), SIPA / Department of Intellectual Property |
+
+## flag-raise
+
+| Asset | Licence | Author | Source |
+|---|---|---|---|
+| Thai national anthem recording (`flag-raise/anthem.mp3`, re-encoded mono) | Public domain (US federal work) | United States Navy Band | [Commons](https://commons.wikimedia.org/wiki/File:Thai_National_Anthem_-_US_Navy_Band.ogg) |

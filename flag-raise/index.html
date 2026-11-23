@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../audio-unlock.js"></script>
+<script src="../voice-clips.js"></script>
+<script src="voice/map.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🇹🇭 ชักธงชาติ — คิดส์เล่น</title>
+<meta name="description" content="ชักธงชาติไทยขึ้นพร้อมเพลงชาติ ดึงเชือกผ่านรอก ให้ธงถึงยอดเสาพอดีตอนเพลงจบ และลดธงตอนหกโมงเย็น สำหรับเด็ก">
+<meta name="theme-color" content="#ff6b9d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ชักธงชาติ">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #ff6b9d; --brand-dark: #e54b82;
+    --gold: #ffd93d; --ink: #2d3436;
+    --paper: #fffef9; --card: #ffffff; --card-border: #ffd6e4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Mitr', -apple-system, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background: linear-gradient(180deg, #b5e8ff 0%, #d9f3c9 60%, #7ed957 100%);
+    background-attachment: fixed;
+    user-select: none; -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '☁️ ☁️     ☁️';
+    position: fixed; top: 20px; left: 0; right: 0;
+    text-align: center; font-size: 42px;
+    opacity: 0.5; pointer-events: none;
+    letter-spacing: 80px;
+    animation: drift 40s linear infinite;
+    z-index: 0;
+  }
+  @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+  .home-btn {
+    position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--brand); box-shadow: 0 3px 0 var(--brand-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; text-decoration: none; color: var(--ink); z-index: 60;
+    transition: transform .12s;
+  }
+  .home-btn:active { transform: scale(0.92); }
+  .app {
+    position: relative; z-index: 1;
+    max-width: 760px; margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  }
+  header { text-align: center; margin: 0 60px 4px; }
+  h1 {
+    font-family: 'Itim', cursive; font-weight: normal;
+    font-size: clamp(28px, 6vw, 42px); margin: 2px 0 0;
+    color: var(--brand-dark); text-shadow: 3px 3px 0 #fff;
+  }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+  .chip {
+    font-family: 'Mitr', sans-serif; font-size: 16px; font-weight: 600;
+    min-height: 64px; padding: 0 13px; border-radius: 999px;
+    border: 3px solid var(--card-border); background: #fff; color: var(--ink);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15); cursor: pointer; transition: transform .1s;
+  }
+  .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.15); }
+  .chip.on { background: var(--gold); border-color: #e0b400; }
+  .chip:disabled { opacity: .45; }
+  .cap {
+    text-align: center; font-size: 16px; font-weight: 600; min-height: 50px;
+    background: var(--paper); border: 3px solid var(--card-border); border-radius: 22px;
+    padding: 8px 14px; margin: 6px auto; max-width: 560px; box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+  }
+  .stage { position: relative; display: flex; justify-content: center; width: min(100%, calc((100vh - 230px) * 0.625), 560px); margin: 0 auto; }
+  .ov-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+  .ov { position: absolute; left: 6px; right: 6px; top: 33%; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+  .ov > * { pointer-events: auto; }
+  #cv {
+    display: block; width: 100%; height: auto; aspect-ratio: 600 / 960;
+    touch-action: none; border-radius: 26px; border: 4px solid #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.18); background: #9fdcff;
+  }
+  #pace {
+    font-size: 16px; font-weight: 700; padding: 6px 16px; border-radius: 999px;
+    background: #fff; border: 3px solid var(--card-border); box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+    pointer-events: none; display: none; white-space: nowrap;
+  }
+  #pace.fast { border-color: #ff7675; } #pace.slow { border-color: #74b9ff; } #pace.ok { border-color: #55efc4; }
+  .songbar { display: none; align-items: center; gap: 4px; width: 46%; margin-left: auto; font-size: 18px; background: rgba(255,255,255,.85); border-radius: 999px; padding: 4px 8px; }
+  .songbar .track { flex: 1; height: 14px; border-radius: 999px; background: #fff; border: 3px solid var(--card-border); overflow: hidden; }
+  .songbar .fill { height: 100%; width: 0; background: linear-gradient(90deg, #A51931, #fff 50%, #2D2A4A); }
+  .ctrls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .btn {
+    font-family: 'Mitr', sans-serif; font-size: 21px; font-weight: 700;
+    min-height: 68px; min-width: 68px; padding: 0 24px;
+    border-radius: 999px; border: 3px solid var(--card-border);
+    background: #fff; color: var(--ink); cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.18); transition: transform .1s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.18); }
+  .btn.go { background: var(--brand); border-color: var(--brand-dark); color: #fff; animation: pulse 0.9s ease-in-out infinite; }
+  .btn.wiggle { animation: wiggle .5s ease-in-out 2; }
+  @keyframes pulse { 50% { transform: scale(1.07); } }
+  @keyframes wiggle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+  .hidden { display: none !important; }
+  .result {
+    max-width: 94%; margin: 0; text-align: center;
+    background: #fff; border: 3px solid var(--card-border); border-radius: 24px; padding: 12px 16px;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.14); font-size: 18px;
+  }
+  .result .stars { font-size: 34px; letter-spacing: 4px; }
+  .facts { max-width: 560px; margin: 18px auto 0; }
+  .facts h2 { font-family: 'Itim', cursive; font-weight: normal; font-size: 28px; text-align: center; margin: 0 0 8px; color: var(--brand-dark); text-shadow: 2px 2px 0 #fff; }
+  .fact {
+    display: flex; gap: 12px; align-items: center; width: 100%; text-align: left;
+    font-family: 'Mitr', sans-serif; font-size: 17px; color: var(--ink);
+    min-height: 64px; padding: 10px 14px; margin-bottom: 8px;
+    background: #fff; border: 3px solid var(--card-border); border-radius: 22px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.12); cursor: pointer;
+  }
+  .fact:active { transform: translateY(2px); }
+  .fact .e { font-size: 30px; flex: none; width: 44px; text-align: center; }
+  .fact.say { border-color: var(--gold); background: #fffbe0; }
+  .credit { text-align: center; font-size: 13px; opacity: .65; margin-top: 10px; }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 90; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+<a class="home-btn" href="../" aria-label="กลับหน้าหลัก">🏠</a>
+<div class="app">
+  <header><h1>🇹🇭 ชักธงชาติ</h1></header>
+  <div class="chips" id="modeChips">
+    <button class="chip" data-mode="up">☀️ ชักขึ้น</button>
+    <button class="chip" data-mode="down">🌇 ลดลง</button>
+    <button class="chip" id="lvChip"></button>
+  </div>
+  <div class="cap" id="cap"></div>
+  <div class="stage">
+    <canvas id="cv" width="600" height="960"></canvas>
+    <div class="ov-top">
+      <div id="pace"></div>
+      <div class="songbar" id="songbar"><span>🎵</span><div class="track"><div class="fill" id="songfill"></div></div><span>🏁</span></div>
+    </div>
+    <div class="ov">
+      <div class="result hidden" id="result"></div>
+      <button class="btn go hidden" id="goBtn">🎺 เริ่มเพลงชาติ</button>
+      <button class="btn hidden" id="againBtn">🔁 อีกครั้ง</button>
+    </div>
+  </div>
+  <section class="facts">
+    <h2>🇹🇭 รู้จักธงไตรรงค์</h2>
+    <div id="factList"></div>
+    <div class="credit">เพลงชาติไทย ทำนอง: พระเจนดุริยางค์ · บรรเลงโดยวงดุริยางค์ทหารเรือสหรัฐฯ (สาธารณสมบัติ)</div>
+  </section>
+</div>
+
+<script>
+/* ---------- scene geometry (canvas units, 600 × 960) ---------- */
+const W = 600, H = 960, GY = 880;          // ground line
+const PX = 300, POLE_TOP = 120;            // pole centre, top of the pole
+const PY = 104, PR = 18;                   // pulley (รอก) centre + radius
+const LX = PX - PR, RX = PX + PR;          // pull strand (left) / flag strand (right)
+const BT = GY - 44;                        // bottom of the rope loop
+const FW = 150, FH = 100;                  // flag 3 : 2
+const FT0 = 640;                           // flag top at travel 0 (bottom of the pole, above the hands)
+const TMAX = FT0 - (PY + PR + 10);         // travel from bottom to the pulley
+const CLEAT_Y = 792;                       // หลักผูกเชือก
+const GAIN = 0.5;                          // rope moves half the finger distance → several hand-over-hand pulls per song
+const END = 42.6;                          // the anthem's last chord ends here (anthem.mp3)
+const RED = '#A51931', BLUE = '#2D2A4A', WHITE = '#F4F5F8';
+
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const DPR = Math.min(2, window.devicePixelRatio || 1); cv.width = W * DPR; cv.height = H * DPR;
+const $ = (id) => document.getElementById(id);
+const capEl = $('cap'), goBtn = $('goBtn'), againBtn = $('againBtn'), resEl = $('result');
+const paceEl = $('pace'), songbar = $('songbar'), songfill = $('songfill');
+
+let mode = 'up', lv = 1;
+let phase = 'attach';     // up: attach → ready → song → (after) → tie → done ; down: untie → ready → song → (after) → fold → done
+let travel = 0;           // how far the flag has gone up (0 … TMAX)
+let clips = [false, false];
+let tied = false, tieAnim = 0, foldAnim = 0;
+let tReach = null;        // song time the flag last reached its goal (top / bottom)
+let songT = 0, songOn = false, songStartAC = 0, songStartPerf = 0, anthemSrc = null;
+let hands = [{ y: 700 }, { y: 760 }], active = 0, drag = null;
+let tickAcc = 0, lastTravel = 0, vel = 0, introNudged = false;
+let best = { up: 0, down: 0 };
+try { best = Object.assign(best, JSON.parse(localStorage.getItem('flagRaise') || '{}')); } catch (e) {}
+
+/* ---------- audio ---------- */
+let AC = null, anthemBuf = null, anthemRaw = null, anthemP = null;
+fetch('anthem.mp3').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { anthemRaw = b; }).catch(() => {});
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+function loadAnthem() {
+  if (anthemBuf) return Promise.resolve(anthemBuf);
+  if (anthemP) return anthemP;
+  anthemP = (anthemRaw ? Promise.resolve(anthemRaw) : fetch('anthem.mp3').then((r) => r.arrayBuffer()))
+    .then((b) => new Promise((ok, no) => AC.decodeAudioData(b.slice(0), ok, no)))
+    .then((buf) => (anthemBuf = buf))
+    .catch(() => { anthemP = null; return null; });
+  return anthemP;
+}
+function tone(f, d, type = 'sine', v = 0.1, when = 0) {
+  if (!AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function snap() { tone(1500, 0.05, 'square', 0.06); tone(700, 0.08, 'triangle', 0.08, 0.03); }
+function squeak() { tone(1900 + Math.random() * 300, 0.03, 'sine', 0.018); }
+function cheer() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.13, i * 0.11)); }
+function buzz(p) { if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+
+/* ---------- voice ---------- */
+function pickVoice() { try { return (speechSynthesis.getVoices() || []).find((v) => (v.lang || '').toLowerCase().startsWith('th')) || null; } catch (e) { return null; } }
+function deviceSpeak(text) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'th-TH'; u.rate = 0.9; u.pitch = 1.05;
+    const v = pickVoice(); if (v) u.voice = v; speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function say(text) {
+  if (songOn) return Promise.resolve(false);            // never talk over the anthem
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  ensureAudio();
+  if (!window.VoiceClips) { deviceSpeak(text); return Promise.resolve(false); }
+  return VoiceClips.say(text, AC, deviceSpeak);
+}
+async function sayChain(list) { for (const t of list) { const ok = await say(t); if (!ok) return; } }
+
+const L = {
+  introUp: 'มาชักธงชาติกัน แตะตะขอสองอัน เพื่อติดธงกับเชือก',
+  how: 'ดึงเชือกด้านนี้ลง รอกบนยอดเสาจะหมุน เชือกอีกด้านที่ติดธงก็จะขึ้นไป',
+  readyUp: 'พอเพลงชาติดัง ค่อยๆ ดึงเชือกลง ให้ธงถึงยอดเสาพอดีตอนเพลงจบนะ',
+  nudge: 'กดปุ่มแตร เพื่อเริ่มเพลงชาติก่อนนะ',
+  perfUp: 'พอดีเลย ธงถึงยอดเสาตอนเพลงจบ เก่งมาก',
+  earlyUp: 'เร็วไปนิด ธงถึงยอดก่อนเพลงจบ ครั้งหน้าดึงช้าลงอีกหน่อยนะ',
+  lateUp: 'ช้าไปนิด เพลงจบแล้วธงยังไม่ถึงยอด ครั้งหน้าดึงเร็วขึ้นอีกหน่อยนะ',
+  afterUp: 'ดึงต่อ ให้ธงถึงยอดเสาเลย',
+  tie: 'ผูกเชือกไว้ที่หลัก ธงจะได้ไม่ตกลงมา แตะหลักผูกเชือกเลย',
+  doneUp: 'เรียบร้อย ธงชาติขึ้นสู่ยอดเสาแล้ว',
+  introDown: 'ตอนหกโมงเย็น เราลดธงชาติลง แตะหลักผูกเชือก เพื่อแก้เชือกก่อน',
+  howDown: 'ค่อยๆ ปล่อยเชือกด้านนี้ขึ้น รอกจะหมุนกลับ ธงก็จะลงมา',
+  readyDown: 'พอเพลงชาติดัง ค่อยๆ ปล่อยเชือกขึ้น ให้ธงลงมาถึงมือพอดีตอนเพลงจบนะ',
+  perfDown: 'พอดีเลย ธงลงมาถึงมือตอนเพลงจบ เก่งมาก',
+  earlyDown: 'เร็วไปนิด ธงลงมาก่อนเพลงจบ ครั้งหน้าปล่อยเชือกช้าลงอีกหน่อยนะ',
+  lateDown: 'ช้าไปนิด เพลงจบแล้วธงยังไม่ลงมา ครั้งหน้าปล่อยเชือกเร็วขึ้นอีกหน่อยนะ',
+  afterDown: 'ปล่อยเชือกต่อ ให้ธงลงมาเลย',
+  fold: 'ธงลงมาแล้ว แตะธง เพื่อปลดตะขอแล้วพับเก็บ อย่าให้ธงตกถึงพื้นนะ',
+  doneDown: 'เรียบร้อย พับธงเก็บแล้ว',
+  lv1: 'แบบง่าย มีธงเส้นประบอกว่าธงควรอยู่ตรงไหน',
+  lv2: 'แบบยาก ฟังเพลงอย่างเดียว ไม่มีตัวช่วย',
+  pulley: 'นี่คือรอก เชือกพาดอยู่บนล้อ ดึงด้านหนึ่งลง อีกด้านจะขึ้น ธงที่ติดกับเชือกจึงขึ้นไปบนยอดเสาได้ โดยเราไม่ต้องปีนเสา',
+};
+const FACTS = [
+  { e: '🇹🇭', t: 'ธงชาติไทยชื่อ “ธงไตรรงค์” แปลว่า ธงสามสี', s: 'ธงชาติไทยชื่อ ธงไตรรงค์ แปลว่า ธงสามสี' },
+  { e: '🟥', t: 'สีแดง หมายถึง ชาติ', s: 'สีแดง หมายถึง ชาติ' },
+  { e: '⬜', t: 'สีขาว หมายถึง ศาสนา', s: 'สีขาว หมายถึง ศาสนา' },
+  { e: '🟦', t: 'สีน้ำเงิน หมายถึง พระมหากษัตริย์', s: 'สีน้ำเงิน หมายถึง พระมหากษัตริย์' },
+  { e: '📏', t: 'แถบสีน้ำเงินตรงกลางกว้างเป็น 2 เท่าของแถบอื่น ธงยาว 3 ส่วน กว้าง 2 ส่วน', s: 'แถบสีน้ำเงินตรงกลาง กว้างเป็นสองเท่าของแถบอื่น ธงยาวสามส่วน กว้างสองส่วน' },
+  { e: '👑', t: 'รัชกาลที่ 6 พระราชทานธงไตรรงค์ 28 กันยายน 2460 — วันนี้จึงเป็น “วันพระราชทานธงชาติไทย”', s: 'รัชกาลที่หก พระราชทานธงไตรรงค์ เมื่อวันที่ยี่สิบแปด กันยายน พุทธศักราช สองพันสี่ร้อยหกสิบ วันนี้จึงเป็นวันพระราชทานธงชาติไทย' },
+  { e: '🕗', t: 'ทุกวัน 08:00 ชักธงขึ้น 18:00 ลดธงลง พร้อมเพลงชาติ ได้ยินเพลงชาติเราหยุดยืนตรง', s: 'ทุกวัน แปดโมงเช้า ชักธงขึ้น หกโมงเย็น ลดธงลง พร้อมเพลงชาติ ได้ยินเพลงชาติ เราหยุดยืนตรง เพื่อเคารพธงชาติ' },
+  { e: '🎼', t: 'ทำนองเพลงชาติไทย แต่งโดย พระเจนดุริยางค์', s: 'ทำนองเพลงชาติไทย แต่งโดย พระเจนดุริยางค์' },
+  { e: '⚙️', t: 'รอกบนยอดเสา ทำให้เราชักธงขึ้นสูงได้โดยไม่ต้องปีนเสา', s: L.pulley },
+];
+
+/* ---------- game flow ---------- */
+const h = () => travel / TMAX;
+function setCap(t) { capEl.textContent = t; }
+function reset() {
+  stopSong();
+  resEl.classList.add('hidden'); againBtn.classList.add('hidden'); goBtn.classList.add('hidden');
+  paceEl.style.display = 'none'; songbar.style.display = 'none';
+  songT = 0; tReach = null; drag = null; foldAnim = 0; tieAnim = 0;
+  if (mode === 'up') {
+    travel = 0; clips = [false, false]; tied = false; phase = 'attach';
+    hands = [{ y: 690 }, { y: 760 }];
+    setCap('🪝 แตะตะขอสีทองทั้ง 2 อัน ติดธงกับเชือก');
+    say(L.introUp);
+  } else {
+    travel = TMAX; clips = [true, true]; tied = true; phase = 'untie';
+    hands = [{ y: 640 }, { y: 700 }];
+    setCap('👆 แตะหลักผูกเชือก (สีทอง) เพื่อแก้เชือก');
+    say(L.introDown);
+  }
+  lastTravel = travel;
+  renderChips();
+}
+function toReady() {
+  phase = 'ready';
+  goBtn.classList.remove('hidden');
+  setCap(mode === 'up' ? '🎺 กดเริ่มเพลงชาติ แล้วค่อยๆ ลากเชือกลง ⬇️ ให้ธงถึงยอดตอนเพลงจบ'
+                       : '🎺 กดเริ่มเพลงชาติ แล้วค่อยๆ ลากเชือกขึ้น ⬆️ ให้ธงลงมาถึงมือตอนเพลงจบ');
+  sayChain(mode === 'up' ? [L.how, L.readyUp] : [L.howDown, L.readyDown]);
+}
+goBtn.addEventListener('click', () => {
+  if (phase !== 'ready') return;
+  ensureAudio(); buzz(20);
+  goBtn.classList.add('hidden');
+  try { VoiceClips.stop(); speechSynthesis.cancel(); } catch (e) {}
+  setCap('🧍 ทุกคนยืนตรง…');
+  phase = 'song'; songOn = true; songT = 0; tReach = null;
+  if (lv === 1) { paceEl.style.display = 'block'; }
+  songbar.style.display = 'flex';
+  renderChips();
+  const begin = (buf) => {
+    if (!songOn) return;
+    if (buf && AC) {
+      const s = anthemSrc = AC.createBufferSource(); s.buffer = buf; s.connect(AC.destination);
+      songStartAC = AC.currentTime + 0.05; s.start(songStartAC);
+    } else { anthemSrc = null; songStartPerf = performance.now(); }   // no audio → run the clock silently
+    setCap(mode === 'up' ? '🎵 ค่อยๆ ลากเชือกลง ⬇️' : '🎵 ค่อยๆ ลากเชือกขึ้น ⬆️');
+  };
+  if (AC) loadAnthem().then(begin); else begin(null);
+});
+function stopSong() {
+  songOn = false;
+  if (anthemSrc) { try { anthemSrc.stop(); } catch (e) {} anthemSrc = null; }
+}
+function songTime() {
+  if (!songOn) return songT;
+  if (anthemSrc && AC) return Math.max(0, AC.currentTime - songStartAC);
+  if (songStartPerf) return (performance.now() - songStartPerf) / 1000;
+  return 0;
+}
+function atGoal() { return mode === 'up' ? travel >= TMAX - 0.5 : travel <= 0.5; }
+function judge() {
+  // runs once the anthem has finished
+  songOn = false; anthemSrc = null; songStartPerf = 0;
+  paceEl.style.display = 'none';
+  let stars, msg, line;
+  const up = mode === 'up';
+  if (atGoal() && tReach != null) {
+    const early = Math.max(0, END - tReach);
+    stars = early <= 2.5 ? 3 : early <= 8 ? 2 : 1;
+    if (stars === 3) { msg = up ? 'พอดีเลย! ธงถึงยอดเสาตอนเพลงจบ' : 'พอดีเลย! ธงลงมาถึงมือตอนเพลงจบ'; line = up ? L.perfUp : L.perfDown; }
+    else { msg = (up ? 'ธงถึงยอดก่อนเพลงจบ ' : 'ธงลงมาก่อนเพลงจบ ') + Math.round(early) + ' วินาที — ครั้งหน้าช้าลงอีกหน่อย 🐢'; line = up ? L.earlyUp : L.earlyDown; }
+  } else {
+    const done = up ? h() : 1 - h();
+    stars = done >= 0.96 ? 3 : done >= 0.8 ? 2 : 1;
+    if (stars === 3) { msg = up ? 'พอดีเลย! ธงถึงยอดเสาตอนเพลงจบ' : 'พอดีเลย! ธงลงมาถึงมือตอนเพลงจบ'; line = up ? L.perfUp : L.perfDown; }
+    else { msg = 'เพลงจบตอนธง' + (up ? 'ขึ้นไปได้ ' : 'ลงมาได้ ') + Math.round(done * 100) + '% — ครั้งหน้าเร็วขึ้นอีกหน่อย 🐇'; line = up ? L.lateUp : L.lateDown; }
+  }
+  if (stars > (best[mode] || 0)) { best[mode] = stars; try { localStorage.setItem('flagRaise', JSON.stringify(best)); } catch (e) {} }
+  resEl.innerHTML = '<div class="stars">' + '⭐'.repeat(stars) + '<span style="opacity:.25">' + '⭐'.repeat(3 - stars) + '</span></div><div>' + msg + '</div>';
+  resEl.classList.remove('hidden');
+  if (stars === 3) cheer();
+  if (atGoal()) { say(line).then((ok) => { if (ok) afterGoal(true); }); afterGoal(false); }
+  else {
+    phase = 'after';
+    setCap(up ? '⬇️ ลากเชือกลงต่อ ให้ธงถึงยอดเสา' : '⬆️ ลากเชือกขึ้นต่อ ให้ธงลงมา');
+    sayChain([line, up ? L.afterUp : L.afterDown]);
+  }
+  renderChips();
+}
+function afterGoal(speak) {
+  // the flag is at its goal: raise → tie the rope on the cleat; lower → unclip and fold the flag
+  if (mode === 'up') {
+    phase = 'tie'; setCap('👆 แตะหลักผูกเชือก (สีทอง) ผูกเชือกให้แน่น');
+    if (speak) say(L.tie);
+  } else {
+    phase = 'fold'; setCap('🫴 แตะธง ปลดตะขอแล้วพับเก็บ');
+    if (speak) say(L.fold);
+  }
+}
+function finish() {
+  phase = 'done'; cheer(); buzz([30, 40, 60]); celebrate(50);
+  setCap(mode === 'up' ? '✅ ธงชาติขึ้นสู่ยอดเสาแล้ว' : '✅ พับธงเก็บเรียบร้อย');
+  againBtn.classList.remove('hidden');
+  say(mode === 'up' ? L.doneUp : L.doneDown);
+  renderChips();
+}
+againBtn.addEventListener('click', () => { ensureAudio(); reset(); });
+
+/* ---------- chips ---------- */
+function renderChips() {
+  const busy = phase === 'song';
+  document.querySelectorAll('#modeChips .chip[data-mode]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.mode === mode); b.disabled = busy;
+  });
+  const lc = $('lvChip'); lc.textContent = lv === 1 ? '⭐ ง่าย' : '⭐⭐ ยาก'; lc.disabled = busy;
+}
+document.querySelectorAll('#modeChips .chip[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  if (phase === 'song') return; ensureAudio(); buzz(10); mode = b.dataset.mode; reset();
+}));
+$('lvChip').addEventListener('click', () => {
+  if (phase === 'song') return; buzz(10); lv = lv === 1 ? 2 : 1; renderChips();
+  say(lv === 1 ? L.lv1 : L.lv2);
+});
+
+/* ---------- facts ---------- */
+const factList = $('factList');
+FACTS.forEach((f) => {
+  const b = document.createElement('button'); b.className = 'fact';
+  b.innerHTML = '<span class="e">' + f.e + '</span><span>' + f.t + '</span>';
+  b.addEventListener('click', () => {
+    if (songOn) return;
+    buzz(10);
+    document.querySelectorAll('.fact.say').forEach((x) => x.classList.remove('say'));
+    b.classList.add('say');
+    say(f.s).then(() => b.classList.remove('say'));
+  });
+  factList.appendChild(b);
+});
+
+/* ---------- input ---------- */
+function toScene(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height, k: H / r.height };
+}
+const flagTop = () => FT0 - travel;
+const near = (p, x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
+const INSET = { x: 104, y: 250, r: 82 };
+cv.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  const p = toScene(e);
+  if (phase !== 'song' && near(p, INSET.x, INSET.y, INSET.r)) { buzz(10); say(L.pulley); return; }
+  if (phase === 'attach') {
+    const ys = [flagTop(), flagTop() + FH];
+    for (let i = 0; i < 2; i++) if (!clips[i] && near(p, RX, ys[i], 64)) {
+      clips[i] = true; snap(); buzz(25);
+      if (clips[0] && clips[1]) toReady();
+      return;
+    }
+    return;
+  }
+  if (phase === 'untie' || phase === 'tie') {
+    if (near(p, PX - 22, CLEAT_Y, 76)) {
+      tieAnim = 1; snap(); buzz(30);
+      if (phase === 'untie') { tied = false; toReady(); }
+      else { tied = true; finish(); }
+    }
+    return;
+  }
+  if (phase === 'fold') {
+    if (p.x > RX - 30 && p.x < RX + FW + 30 && p.y > flagTop() - 30 && p.y < flagTop() + FH + 30) { foldAnim = 0.001; snap(); buzz(30); }
+    return;
+  }
+  if (phase === 'ready') {
+    if (!introNudged) { introNudged = true; say(L.nudge); }
+    goBtn.classList.remove('wiggle'); void goBtn.offsetWidth; goBtn.classList.add('wiggle');
+    return;
+  }
+  if (phase === 'song' || phase === 'after') {
+    active = 1 - active;                         // hand over hand: the other hand grabs the rope
+    hands[active].y = clamp(p.y, 610, 800);
+    drag = { id: e.pointerId, y: p.y };
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    buzz(8);
+  }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const p = toScene(e), dy = (p.y - drag.y) * GAIN; drag.y = p.y;
+  const before = travel;
+  travel = clamp(travel + dy, 0, TMAX);
+  const moved = travel - before;
+  hands[active].y = clamp(hands[active].y + moved, 600, 810);
+  tickAcc += Math.abs(moved);
+  if (tickAcc > 26) { tickAcc = 0; squeak(); buzz(4); }
+  if (phase === 'after' && atGoal()) { drag = null; afterGoal(true); }
+});
+const endDrag = (e) => { if (drag && drag.id === e.pointerId) drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- drawing ---------- */
+function roundRect(x, y, w, h2, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h2, r) : cx.rect(x, y, w, h2); }
+function drawSky(t) {
+  const g = cx.createLinearGradient(0, 0, 0, GY);
+  if (mode === 'up') { g.addColorStop(0, '#79c8ff'); g.addColorStop(1, '#d9f2ff'); }
+  else { g.addColorStop(0, '#5b6fb5'); g.addColorStop(0.55, '#ff9f80'); g.addColorStop(1, '#ffd59a'); }
+  cx.fillStyle = g; cx.fillRect(0, 0, W, GY);
+  // sun: morning in the east (right, climbing), evening low in the west (left)
+  const sx = mode === 'up' ? 520 : 70, sy = mode === 'up' ? 360 : 600;
+  cx.fillStyle = mode === 'up' ? 'rgba(255,236,140,0.45)' : 'rgba(255,170,90,0.5)';
+  cx.beginPath(); cx.arc(sx, sy, 58, 0, 7); cx.fill();
+  cx.fillStyle = mode === 'up' ? '#ffe066' : '#ff8c42';
+  cx.beginPath(); cx.arc(sx, sy, 36, 0, 7); cx.fill();
+  // clouds
+  cx.fillStyle = mode === 'up' ? 'rgba(255,255,255,0.85)' : 'rgba(255,225,215,0.6)';
+  [[430 + Math.sin(t / 9000) * 30, 170], [170 + Math.sin(t / 11000 + 2) * 30, 470]].forEach(([x, y]) => {
+    cx.beginPath(); cx.arc(x, y, 26, 0, 7); cx.arc(x + 30, y - 12, 32, 0, 7); cx.arc(x + 64, y, 24, 0, 7); cx.fill();
+  });
+  // school building
+  cx.fillStyle = mode === 'up' ? '#fff3d6' : '#f1cfa8'; cx.fillRect(0, 690, 210, GY - 690);
+  cx.fillStyle = '#c0392b';
+  cx.beginPath(); cx.moveTo(-10, 694); cx.lineTo(100, 640); cx.lineTo(220, 694); cx.closePath(); cx.fill();
+  cx.fillStyle = mode === 'up' ? '#9bd3f0' : '#ffd27a';
+  for (let i = 0; i < 3; i++) { cx.fillRect(18 + i * 62, 720, 40, 40); cx.fillRect(18 + i * 62, 790, 40, 40); }
+  // far wall + ground
+  cx.fillStyle = '#e8e2d0'; cx.fillRect(210, 830, W - 210, 50);
+  cx.fillStyle = mode === 'up' ? '#7ed957' : '#6bbf4a'; cx.fillRect(0, GY, W, H - GY);
+  cx.fillStyle = mode === 'up' ? '#6cc64a' : '#5aa83c';
+  for (let x = 6; x < W; x += 22) cx.fillRect(x, GY + 10 + (x * 7) % 30, 10, 4);
+}
+function person(x, y, s, still, t, shirt, bottom, face) {
+  // a small student facing us; `still` = standing at attention (arms straight down)
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  const sway = still ? 0 : Math.sin(t / 400 + x) * 4;
+  cx.fillStyle = '#2d3436';
+  cx.fillRect(-12, -40, 9, 40); cx.fillRect(3, -40, 9, 40);           // legs
+  cx.fillStyle = bottom; cx.fillRect(-15, -62, 30, 26);                 // shorts / skirt
+  cx.fillStyle = shirt; roundRect(-17, -104, 34, 46, 8); cx.fill();     // shirt
+  cx.strokeStyle = '#f5c6a0'; cx.lineWidth = 8; cx.lineCap = 'round';
+  cx.beginPath(); cx.moveTo(-17, -98); cx.lineTo(-22 - sway, still ? -60 : -66); cx.stroke();
+  cx.beginPath(); cx.moveTo(17, -98); cx.lineTo(22 + sway, still ? -60 : -66); cx.stroke();
+  cx.fillStyle = '#f5c6a0'; cx.beginPath(); cx.arc(0, -124, 20, 0, 7); cx.fill();
+  cx.fillStyle = '#2d3436'; cx.beginPath(); cx.arc(0, -130, 20, Math.PI, 0); cx.fill();
+  if (face === 'long') cx.fillRect(-20, -130, 8, 26), cx.fillRect(12, -130, 8, 26);
+  cx.fillStyle = '#2d3436'; cx.fillRect(-8, -124, 4, 4); cx.fillRect(4, -124, 4, 4);
+  cx.restore();
+}
+function drawPole() {
+  // plinth
+  cx.fillStyle = '#d8d2c2'; cx.fillRect(PX - 70, GY - 18, 140, 18);
+  cx.fillStyle = '#e9e4d8'; cx.fillRect(PX - 48, GY - 34, 96, 16);
+  // pole
+  const g = cx.createLinearGradient(PX - 7, 0, PX + 7, 0);
+  g.addColorStop(0, '#9aa4ad'); g.addColorStop(0.4, '#f4f7f9'); g.addColorStop(1, '#8a949c');
+  cx.fillStyle = g; cx.fillRect(PX - 7, POLE_TOP, 14, GY - 34 - POLE_TOP);
+  // finial + pulley bracket
+  cx.fillStyle = '#e0b400'; cx.beginPath(); cx.arc(PX, 62, 13, 0, 7); cx.fill();
+  cx.fillStyle = '#b8b8b8'; cx.fillRect(PX - 5, 72, 10, 50);
+}
+function pulley(x, y, r, ang, lw) {
+  cx.fillStyle = '#7f8c8d'; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+  cx.fillStyle = '#b2bec3'; cx.beginPath(); cx.arc(x, y, r * 0.78, 0, 7); cx.fill();
+  cx.strokeStyle = '#636e72'; cx.lineWidth = lw;
+  for (let i = 0; i < 4; i++) {
+    const a = ang + i * Math.PI / 2;
+    cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); cx.stroke();
+  }
+  cx.fillStyle = '#2d3436'; cx.beginPath(); cx.arc(x, y, r * 0.2, 0, 7); cx.fill();
+}
+function ropePath() {
+  // material coordinate 0 = the bottom snap hook: down the flag strand, round the bottom of the loop,
+  // up the pull strand, over the pulley, down to the top snap hook
+  const pts = [], fb = flagTop() + FH, ft = flagTop();
+  const line = (x0, y0, x1, y1) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]); };
+  const arc = (ccx, ccy, r, a0, a1) => { for (let i = 0; i <= 14; i++) { const a = a0 + (a1 - a0) * i / 14; pts.push([ccx + Math.cos(a) * r, ccy + Math.sin(a) * r]); } };
+  line(RX, fb, RX, BT); arc(PX, BT, PR, 0, Math.PI); line(LX, BT, LX, PY); arc(PX, PY, PR, Math.PI, 2 * Math.PI); line(RX, PY, RX, ft);
+  return pts;
+}
+function drawRope(pts) {
+  cx.lineJoin = 'round'; cx.lineCap = 'round';
+  cx.strokeStyle = '#8d6e4a'; cx.lineWidth = 6; cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
+  cx.strokeStyle = '#f3e2bd'; cx.lineWidth = 3.4; cx.stroke();
+  // marks fixed on the rope — they show which way the rope is moving
+  let acc = 0, next = 20;
+  cx.fillStyle = '#d63031';
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    while (acc + d >= next) {
+      const k = (next - acc) / d, x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k;
+      cx.beginPath(); cx.arc(x, y, 3.6, 0, 7); cx.fill();
+      next += 34;
+    }
+    acc += d;
+  }
+}
+function drawFlag(t, x, y, ghost) {
+  const hh = h();
+  const wind = ghost ? 0.9 : clamp((hh - 0.08) * 1.5, 0, 1);
+  const n = 26, bands = [[0, 1, RED], [1, 2, WHITE], [2, 4, BLUE], [4, 5, WHITE], [5, 6, RED]];
+  const fw = FW * (0.62 + 0.38 * wind);
+  if (ghost) {
+    cx.save(); cx.setLineDash([8, 7]); cx.strokeStyle = 'rgba(255,255,255,0.95)'; cx.lineWidth = 3;
+    cx.strokeRect(x, y, FW, FH); cx.restore(); return;
+  }
+  for (let i = 0; i < n; i++) {
+    const u0 = i / n, u1 = (i + 1) / n;
+    const off = (u) => Math.sin(t / 260 - u * 7) * 9 * wind * u + (1 - wind) * u * u * 70;   // flutter, or droop when still
+    const x0 = x + u0 * fw, x1 = x + u1 * fw + 0.6, o0 = off(u0), o1 = off(u1);
+    const shade = 1 - Math.cos(t / 260 - u0 * 7) * 0.09 * wind;
+    for (const [a, b, c] of bands) {
+      cx.fillStyle = c; cx.globalAlpha = 1;
+      cx.beginPath();
+      cx.moveTo(x0, y + o0 + a * FH / 6); cx.lineTo(x1, y + o1 + a * FH / 6);
+      cx.lineTo(x1, y + o1 + b * FH / 6 + 0.6); cx.lineTo(x0, y + o0 + b * FH / 6 + 0.6); cx.closePath(); cx.fill();
+    }
+    if (shade < 1) { cx.fillStyle = 'rgba(0,0,0,' + (1 - shade) + ')'; cx.fillRect(x0, y + Math.min(o0, o1), x1 - x0, FH); }
+  }
+}
+function hook(x, y, open, t) {
+  if (open) {
+    const pulse = 1 + Math.sin(t / 180) * 0.12;
+    cx.strokeStyle = '#ffd93d'; cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, 26 * pulse, 0, 7); cx.stroke();
+    cx.fillStyle = 'rgba(255,217,61,0.35)'; cx.fill();
+  }
+  cx.strokeStyle = open ? '#e0b400' : '#636e72'; cx.lineWidth = 3.5;
+  cx.beginPath(); cx.arc(x, y, 7, open ? 0.9 : 0, open ? 5.6 : 7); cx.stroke();
+}
+function drawCleat(t, pulse) {
+  const y = CLEAT_Y;
+  if (pulse) {
+    const k = 1 + Math.sin(t / 180) * 0.12;
+    cx.fillStyle = 'rgba(255,217,61,0.4)'; cx.strokeStyle = '#ffd93d'; cx.lineWidth = 5;
+    cx.beginPath(); cx.arc(PX - 22, y, 34 * k, 0, 7); cx.fill(); cx.stroke();
+  }
+  cx.fillStyle = '#4b4b4b'; roundRect(PX - 40, y - 4, 36, 8, 4); cx.fill(); cx.fillRect(PX - 26, y - 4, 8, 14);
+  if (tied) {
+    cx.strokeStyle = '#8d6e4a'; cx.lineWidth = 5;
+    cx.beginPath(); cx.moveTo(PX - 38, y - 8); cx.lineTo(PX - 6, y + 8); cx.moveTo(PX - 38, y + 8); cx.lineTo(PX - 6, y - 8); cx.stroke();
+    cx.strokeStyle = '#f3e2bd'; cx.lineWidth = 2.6; cx.stroke();
+  }
+}
+function kid(t, still) {
+  const x = 205, fy = GY;
+  // legs + body (side view, facing the pole)
+  cx.fillStyle = '#2d3436'; cx.fillRect(x - 12, fy - 46, 10, 46); cx.fillRect(x + 2, fy - 46, 10, 46);
+  cx.fillStyle = '#1e3799'; cx.fillRect(x - 16, fy - 70, 32, 28);
+  cx.fillStyle = '#ffffff'; roundRect(x - 18, fy - 118, 36, 52, 9); cx.fill();
+  cx.strokeStyle = '#dfe6e9'; cx.lineWidth = 2; cx.stroke();
+  // arms to the two hands on the pull strand
+  const sh = [x + 6, fy - 110];
+  hands.forEach((hd, i) => {
+    const hx = LX - 3, hy = hd.y;
+    const dx = hx - sh[0], dy = hy - sh[1], d = Math.hypot(dx, dy), ARM = 120;
+    const reach = Math.min(d, ARM), ux = dx / d, uy = dy / d;
+    const ex = sh[0] + ux * reach / 2 - uy * 10, ey = sh[1] + uy * reach / 2 + ux * 10;
+    cx.strokeStyle = i === active ? '#f0b48a' : '#f5c6a0'; cx.lineWidth = 11; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(sh[0], sh[1]); cx.lineTo(ex, ey); cx.lineTo(sh[0] + ux * reach, sh[1] + uy * reach); cx.stroke();
+    cx.fillStyle = '#f5c6a0'; cx.beginPath(); cx.arc(sh[0] + ux * reach, sh[1] + uy * reach, 9, 0, 7); cx.fill();
+  });
+  // head looking up at the flag
+  cx.fillStyle = '#f5c6a0'; cx.beginPath(); cx.arc(x + 2, fy - 140, 22, 0, 7); cx.fill();
+  cx.fillStyle = '#2d3436'; cx.beginPath(); cx.arc(x - 2, fy - 146, 22, Math.PI * 0.95, Math.PI * 2.05); cx.fill();
+  cx.fillRect(x + 12, fy - 148, 4, 5);
+}
+function drawFolded(x, y) {
+  [[RED, 0], [WHITE, 6], [BLUE, 12], [WHITE, 24], [RED, 30]].forEach(([c, o], i) => { cx.fillStyle = c; cx.fillRect(x, y + o, 44, i === 2 ? 12 : 6); });
+  cx.strokeStyle = 'rgba(0,0,0,0.25)'; cx.lineWidth = 1.5; cx.strokeRect(x, y, 44, 36);
+}
+function drawInset(t) {
+  const { x, y, r } = INSET;
+  // dashed line from the zoom circle to the real pulley
+  cx.save(); cx.setLineDash([5, 6]); cx.strokeStyle = 'rgba(255,255,255,0.9)'; cx.lineWidth = 2.5;
+  cx.beginPath(); cx.moveTo(x + r * 0.7, y - r * 0.7); cx.lineTo(PX - PR - 6, PY + 6); cx.stroke(); cx.restore();
+  cx.save();
+  cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = 'rgba(255,255,255,0.93)'; cx.fill();
+  cx.clip();
+  const Z = 2.3, R = PR * Z;
+  const wy = y - 18;
+  // rope: two strands over a big wheel, marks moving with the real rope
+  cx.strokeStyle = '#8d6e4a'; cx.lineWidth = 10; cx.lineCap = 'butt';
+  cx.beginPath(); cx.moveTo(x - R, y + r); cx.lineTo(x - R, wy); cx.arc(x, wy, R, Math.PI, 2 * Math.PI); cx.lineTo(x + R, y + r); cx.stroke();
+  cx.strokeStyle = '#f3e2bd'; cx.lineWidth = 6; cx.stroke();
+  pulley(x, wy, R - 6, travel / PR, 3);
+  // marks: along the pull strand going down when travel grows
+  cx.fillStyle = '#d63031';
+  const SP = 34 * Z, L0 = (y + r - wy);                          // straight length of each strand in view
+  const total = L0 * 2 + Math.PI * R;
+  for (let s = ((-travel * Z) % SP + SP) % SP; s < total; s += SP) {
+    // s measured from the bottom of the pull strand, up, over, down the flag strand… material moves with -travel
+    let px, py;
+    if (s < L0) { px = x - R; py = y + r - s; }
+    else if (s < L0 + Math.PI * R) { const a = Math.PI + (s - L0) / R; px = x + Math.cos(a) * R; py = wy + Math.sin(a) * R; }
+    else { px = x + R; py = wy + (s - L0 - Math.PI * R); }
+    cx.beginPath(); cx.arc(px, py, 6, 0, 7); cx.fill();
+  }
+  // arrows show the motion
+  const v = vel;
+  if (Math.abs(v) > 0.3) {
+    const dn = v > 0;
+    arrow(x - R - 26, y + 34, dn ? 1 : -1, '#e54b82');
+    arrow(x + R + 26, y + 34, dn ? -1 : 1, '#0984e3');
+  }
+  cx.restore();
+  cx.strokeStyle = '#ff6b9d'; cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+  cx.fillStyle = '#e54b82'; cx.font = '600 22px Mitr, sans-serif'; cx.textAlign = 'center';
+  cx.fillText('⚙️ รอก', x, y + r + 26);
+}
+function arrow(x, y, dir, col) {
+  cx.fillStyle = col; cx.beginPath();
+  cx.moveTo(x - 9, y - dir * 12); cx.lineTo(x + 9, y - dir * 12); cx.lineTo(x + 9, y + dir * 4); cx.lineTo(x + 16, y + dir * 4);
+  cx.lineTo(x, y + dir * 22); cx.lineTo(x - 16, y + dir * 4); cx.lineTo(x - 9, y + dir * 4); cx.closePath(); cx.fill();
+}
+
+/* ---------- loop ---------- */
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  vel = vel * 0.8 + ((travel - lastTravel) / Math.max(dt, 0.001)) * 0.2 / 30; lastTravel = travel;
+  if (tieAnim > 0) tieAnim = Math.max(0, tieAnim - dt * 2);
+
+  // song clock
+  if (phase === 'song') {
+    if (songOn) songT = songTime();
+    const st = songT;
+    songfill.style.width = clamp(st / END * 100, 0, 100) + '%';
+    if (lv === 1 && songOn) {
+      const target = mode === 'up' ? st / END : 1 - st / END, d = (h() - target) * (mode === 'up' ? 1 : -1);
+      if (d > 0.07) { paceEl.textContent = '🐢 ช้าลงหน่อย'; paceEl.className = 'fast'; }
+      else if (d < -0.07) { paceEl.textContent = '🐇 เร็วขึ้นหน่อย'; paceEl.className = 'slow'; }
+      else { paceEl.textContent = '👍 พอดี'; paceEl.className = 'ok'; }
+    }
+    if (!atGoal()) tReach = null;
+    else if (tReach == null && songOn) tReach = st;
+    if (songOn && st >= END + 0.5) judge();
+  }
+
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
+  drawSky(t);
+  const still = phase === 'song';
+  [[430, '#ffffff', '#1e3799', 'short'], [478, '#ffffff', '#2d3436', 'long'], [526, '#ffffff', '#1e3799', 'short'], [572, '#ffffff', '#2d3436', 'long']]
+    .forEach(([x, sh, bt, f], i) => person(x, GY - 2 - (i % 2) * 6, 0.72, still, t, sh, bt, f));
+  drawPole();
+  // ghost flag: where the flag should be right now (⭐ level, during the song)
+  if (phase === 'song' && lv === 1 && songOn) {
+    const target = clamp(mode === 'up' ? songT / END : 1 - songT / END, 0, 1);
+    drawFlag(t, RX + 2, FT0 - target * TMAX, true);
+  }
+  const pts = ropePath();
+  drawRope(pts);
+  pulley(PX, PY, PR, travel / PR, 2);
+  drawCleat(t, phase === 'tie' || phase === 'untie');
+  if (foldAnim > 0) foldAnim = Math.min(1, foldAnim + dt * 1.4);
+  if (!(phase === 'done' && mode === 'down')) {
+    if (foldAnim > 0) {
+      cx.save(); const k = 1 - foldAnim * 0.7; cx.translate(RX, flagTop()); cx.scale(k, k); drawFlag(t, 2, 0, false); cx.restore();
+      if (foldAnim >= 1) { clips = [false, false]; finish(); }
+    } else drawFlag(t, RX + 2, flagTop(), false);
+  }
+  if (!(phase === 'done' && mode === 'down')) { hook(RX, flagTop(), phase === 'attach' && !clips[0], t); hook(RX, flagTop() + FH, phase === 'attach' && !clips[1], t); }
+  if (phase === 'fold' && foldAnim === 0) {
+    const k = 1 + Math.sin(t / 180) * 0.08;
+    cx.strokeStyle = '#ffd93d'; cx.lineWidth = 5; cx.setLineDash([10, 8]);
+    cx.strokeRect(RX - 6, flagTop() - 6, FW * k + 12, FH + 12); cx.setLineDash([]);
+  }
+  kid(t, still);
+  if (phase === 'done' && mode === 'down') drawFolded(205 - 22, GY - 108);
+  drawInset(t);
+  requestAnimationFrame(frame);
+}
+
+function celebrate(n) {
+  const cols = [RED, '#ffffff', BLUE, '#ffd93d'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = (Math.random() * 0.4) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3800);
+  }
+}
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTouchEnd < 300) e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+
+if (location.hash === '#down') mode = 'down';
+reset();
+requestAnimationFrame(frame);
+
+VoiceClips.lines(() => [...Object.values(L), ...FACTS.map((f) => f.s)]);
+</script>
+<script>
+/* Auto-update: offer a "tap to update" pill when a new version is deployed
+   (never reload on its own while a child is playing). */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var sw = navigator.serviceWorker, reloading = false, shown = false;
+  if (sw.controller) {
+    sw.addEventListener('controllerchange', function () {
+      if (reloading) return; reloading = true; location.reload();
+    });
+  }
+  function offer(worker) {
+    if (shown || !worker || !sw.controller) return;
+    shown = true;
+    var st = document.createElement('style');
+    st.textContent = '@keyframes swUpIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translateX(-50%)}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.textContent = '✨ มีเวอร์ชันใหม่ · แตะอัปเดต';
+    b.setAttribute('style', 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));'
+      + 'transform:translateX(-50%);z-index:99999;font-family:inherit;font-size:16px;font-weight:600;'
+      + 'color:#fff;background:#ff6b9d;border:3px solid #e54b82;border-radius:999px;padding:11px 20px;'
+      + 'box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:swUpIn .3s ease;');
+    b.onclick = function () { b.disabled = true; b.textContent = '⏳ กำลังอัปเดต…'; worker.postMessage({ type: 'skipWaiting' }); };
+    document.body.appendChild(b);
+  }
+  function track(w) {
+    if (!w) return;
+    if (w.state === 'installed') { offer(w); return; }
+    w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+  }
+  function watch(reg) {
+    if (!reg) return;
+    if (reg.waiting) offer(reg.waiting);
+    track(reg.installing);
+    reg.addEventListener('updatefound', function () { track(reg.installing); });
+    function check() { reg.update().catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+    setInterval(check, 60000);
+  }
+  sw.getRegistration().then(watch).catch(function () {});
+})();
+</script>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c482e4c3c51640e49646e4d60f52d282"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
