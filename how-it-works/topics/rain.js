@@ -44,9 +44,10 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // ---------------- shared drawing ----------------
-  function sky(c, grey) {
+  const mix = (a, b, k) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join(''); };
+  function sky(c, grey, dusk = 0) {    // dusk 0..1: the evening sky goes orange at the horizon and darkens above
     const g = c.createLinearGradient(0, 0, 0, GY);
-    g.addColorStop(0, grey ? '#9fb2c4' : '#8fd3ff'); g.addColorStop(1, grey ? '#d7e0e8' : '#e3f6ff');
+    g.addColorStop(0, mix(grey ? '#9fb2c4' : '#8fd3ff', '#2f3560', dusk)); g.addColorStop(1, mix(grey ? '#d7e0e8' : '#e3f6ff', '#ff9a5a', Math.min(1, dusk * 1.4)));
     c.fillStyle = g; c.fillRect(-600, -1500, 2200, GY + 1500);
   }
   function cloud(c, x, y, s, shade) {
@@ -247,12 +248,13 @@
     function draw(c, now) {
       const s = S.season, pm = S.pm;
       const grey = (s === 'rainy' && pm < 0) || pm > 0.6;
-      sky(c, grey);
-      if (pm >= 0) {   // the sun runs across the day
-        const a = Math.PI * (1 - pm);
-        sunDisc(c, 500 + Math.cos(a) * 420, 420 - Math.sin(a) * 300, 34, now);
-        c.fillStyle = '#2d3436'; c.font = '700 26px Mitr'; c.textAlign = 'center';
-        c.fillText(pm < 0.3 ? '🌅 เช้า' : pm < 0.6 ? '☀️ เที่ยง' : '⛈️ บ่าย–เย็น', 500, 130);
+      const dusk = pm >= 0 ? Math.max(0, Math.min(1, (pm - 0.72) / 0.28)) : 0;
+      sky(c, grey, dusk);
+      if (pm >= 0) {   // the sun rises out of the horizon on the left and sinks behind it on the right
+        const a = Math.PI * (1 - pm);  // the arc's centre sits below the ground, which is drawn after the sun and hides it
+        sunDisc(c, 500 + Math.cos(a) * 460, 650 - Math.sin(a) * 470, 34, now);
+        c.fillStyle = dusk > 0.5 ? '#fff' : '#2d3436'; c.font = '700 26px Mitr'; c.textAlign = 'center';
+        c.fillText(pm < 0.3 ? '🌅 เช้า' : pm < 0.6 ? '☀️ เที่ยง' : pm < 0.85 ? '⛈️ บ่าย' : '🌇 เย็น', 500, 130);
       } else if (s === 'hot' || s === 'cool') sunDisc(c, 820, 160, 40, now);
       // sea on the left (Andaman side), land with a Thai house on stilts
       c.fillStyle = '#4ea8de'; c.fillRect(-600, GY - 10, 920, 1600);
@@ -274,6 +276,7 @@
         c.fillText(s === 'rainy' ? (pm >= 0 ? '⛈️ วันหนึ่งในหน้าฝน' : '🌧️ ลมมรสุมตะวันตกเฉียงใต้') : s === 'cool' ? '❄️ ลมมรสุมตะวันออกเฉียงเหนือ' : '☀️ ฤดูร้อน', 96, 56);
       }
       for (const d of S.drops) bun(c, d.x, d.y, 3.5);
+      if (dusk > 0) { c.fillStyle = `rgba(25,25,70,${dusk * 0.3})`; c.fillRect(-600, -1500, 2200, 3200); }
     }
     return { bg: '#8fd3ff', focus: [60, 980], tick, draw, action };
   }

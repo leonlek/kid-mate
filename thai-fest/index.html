@@ -9,9 +9,12 @@
 <script src="topics/krathong.js"></script>
 <script src="topics/songkran.js"></script>
 <script src="topics/kite.js"></script>
+<script src="topics/bangfai.js"></script>
+<script src="topics/candle.js"></script>
+<script src="topics/almsbowl.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>🎉 ประเพณีไทย — คิดส์เล่น</title>
-<meta name="description" content="ประเพณีไทยสำหรับเด็ก ทำกระทงจากต้นกล้วยแล้วลอยใต้พระจันทร์เต็มดวง สงกรานต์ รดน้ำดำหัว สาดน้ำ ก่อเจดีย์ทราย ทำว่าวปักเป้าแล้วเล่นว่าว">
+<meta name="description" content="ประเพณีไทยสำหรับเด็ก ทำกระทงจากต้นกล้วยแล้วลอยใต้พระจันทร์เต็มดวง สงกรานต์ รดน้ำดำหัว สาดน้ำ ก่อเจดีย์ทราย ทำว่าวปักเป้าแล้วเล่นว่าว บุญบั้งไฟ แห่เทียนพรรษา และตักบาตร">
 <meta name="theme-color" content="#ff6b9d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -173,9 +176,7 @@ const $ = (id) => document.getElementById(id);
 // Scenes draw in a 1000 × 700 box that the engine fits onto the stage; `focus: [x0, x1]` = the part
 // that must stay on screen (the sides may crop on a narrow phone, so draw backgrounds wider than 1000).
 // ============================================================================
-const SOON = [
-  { emoji: '🚀', title: 'บุญบั้งไฟ' }, { emoji: '🕯️', title: 'แห่เทียนพรรษา' }, { emoji: '🙏', title: 'ตักบาตร' },
-];
+const SOON = [];   // greyed "เร็วๆ นี้" cards: { emoji, title }
 const ENGINE_LINES = { pick: 'เลือกประเพณีที่อยากเล่นเลย', again: 'อยากลองวิธีอื่นไหม เลือกได้เลย' };
 let prog = {};
 try { prog = JSON.parse(localStorage.getItem('thaiFest') || '{}'); } catch (e) {}
