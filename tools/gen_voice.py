@@ -88,15 +88,16 @@ def main():
         cid = hashlib.sha1(f'{voice}|{rate}|{t}'.encode()).hexdigest()[:10]
         vmap[t if lang == 'th' else f'{lang}|{t}'] = cid
         path = os.path.join(out, cid + '.mp3')
-        if os.path.exists(path):
+        if os.path.exists(path) and os.path.getsize(path) > 0:   # an empty file = a failed earlier run → redo
             continue
         body = escape(t)
         if re.fullmatch(r'[A-Za-z]', t):          # a lone letter → its name ("ay"), not the word "a"
             body = f"<say-as interpret-as='characters'>{body}</say-as>"
         ssml = (f"<speak version='1.0' xml:lang='{loc}'><voice name='{voice}'>"
                 f"<prosody rate='{rate}'>{body}</prosody></voice></speak>")
+        audio = post(url, hdr, ssml.encode('utf-8'))   # download first: a failed request must not leave an empty clip
         with open(path, 'wb') as f:
-            f.write(post(url, hdr, ssml.encode('utf-8')))
+            f.write(audio)
         made += 1
         print(f'  + {lang} {t}')
     keep = {c + '.mp3' for c in vmap.values()}

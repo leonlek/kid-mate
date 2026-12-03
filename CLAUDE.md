@@ -100,8 +100,6 @@ When you add a game (e.g. `memory-match`):
 
 ## 5. Games
 
-> ⚠️ **TODO — voices not generated yet (2026-11-29):** the new topics 🚽 toilet / 🧊 fridge / 🎈 balloon (ทำไมนะ?), 🚀 bangfai / 🕯️ candle / 🙏 alms (ประเพณีไทย) and the rain-topic dusk change shipped WITHOUT recorded clips — Azure TTS answered `401 Unauthorized` (key/resource needs fixing in the Azure portal → `tools/.tts-keys`). Until then those lines use the device voice. Fix = `python3 tools/gen_voice.py how-it-works` + `python3 tools/gen_voice.py thai-fest`, commit the new `voice/` files + `map.js`, bump `CACHE`, then delete this note.
-
 ### แข่งความเร็ว (`/animal-race/`)
 
 Single-file HTML, ~900 lines. Three screens (Select → Race → Results). Implements:
