@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../audio-unlock.js"></script>
+<script src="../voice-clips.js"></script>
+<script src="voice/map.js"></script>
+<script src="../flags/world.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🌪️ นักล่าพายุ — คิดส์เล่น</title>
+<meta name="description" content="เกมลมและพายุสำหรับเด็กไทย เป่าลมจากระดับ 0 ถึง 12 สร้างทอร์นาโดเอง ปล่อยพายุไต้ฝุ่น เฮอริเคน ไซโคลนรอบโลก ทำทอร์นาโดในขวด และใช้ลมผลิตไฟฟ้า">
+<meta name="theme-color" content="#ff6b9d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="นักล่าพายุ">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #ff6b9d; --brand-dark: #e54b82;
+    --gold: #ffd93d; --ink: #2d3436;
+    --card: #ffffff; --card-border: #ffd6e4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Mitr', -apple-system, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background: linear-gradient(180deg, #b5e8ff 0%, #d9f3c9 60%, #7ed957 100%);
+    background-attachment: fixed;
+    user-select: none; -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '☁️ ☁️     ☁️';
+    position: fixed; top: 20px; left: 0; right: 0;
+    text-align: center; font-size: 42px;
+    opacity: 0.5; pointer-events: none;
+    letter-spacing: 80px;
+    animation: drift 40s linear infinite;
+    z-index: 0;
+  }
+  @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+
+  .home-btn {
+    position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--brand); box-shadow: 0 3px 0 var(--brand-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; text-decoration: none; color: var(--ink); z-index: 60;
+    transition: transform .12s;
+  }
+  .home-btn:active { transform: scale(0.92); }
+  .app {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  header { text-align: center; margin: 0 60px 8px; }
+  h1 {
+    font-family: 'Itim', cursive; font-weight: normal;
+    font-size: clamp(30px, 6.5vw, 50px); margin: 4px 0 0;
+    color: var(--brand-dark); text-shadow: 3px 3px 0 #fff;
+  }
+  .modes, .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .chip {
+    font-family: 'Mitr', sans-serif; font-size: 18px; font-weight: 600;
+    min-height: 64px; min-width: 64px; padding: 0 18px;
+    border-radius: 999px; border: 3px solid var(--card-border);
+    background: #fff; color: var(--ink); cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform .1s;
+  }
+  .chip:active { transform: translateY(2px) scale(0.96); }
+  .chip.on { background: var(--brand); border-color: var(--brand-dark); color: #fff; }
+  .row .chip.on { background: var(--gold); border-color: #e0b400; color: var(--ink); }
+  .chip.go { background: #5bc0eb; border-color: #2e86c1; color: #fff; font-size: 21px; padding: 0 26px; animation: nudge 1.6s ease-in-out infinite; }
+  .chip.ok { background: #7ed957; border-color: #4e9a2f; }
+  .chip.no { background: #ffd0d0; border-color: #e17055; }
+  @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .chip:disabled { opacity: .5; animation: none; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  .main > * { min-width: 0; }
+  @media (min-width: 900px) and (orientation: landscape) { .main { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .view { position: relative; background: #fffef9; border: 4px solid #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 6px 0 rgba(0,0,0,0.15); }
+  .view svg { display: block; width: 100%; height: auto; }
+  #scene { max-height: 68vh; touch-action: none; }
+  .hold {
+    font-family: 'Mitr', sans-serif; font-size: 22px; font-weight: 700; color: #fff;
+    min-width: 240px; min-height: 84px; padding: 0 26px; border-radius: 999px; cursor: pointer;
+    border: 4px solid #2e86c1; background: #5bc0eb; box-shadow: 0 6px 0 #2e86c1; touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .hold.on { transform: translateY(4px); box-shadow: 0 2px 0 #2e86c1; background: #8fd6f5; }
+
+  /* info panel — inline, never a popup */
+  .panel {
+    background: var(--card); color: var(--ink);
+    border: 4px solid var(--card-border); border-radius: 28px;
+    padding: 16px 16px 18px; box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+  }
+  .say {
+    margin-left: auto; flex-shrink: 0;
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 3px solid var(--card-border); background: #fff; font-size: 28px; cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+  }
+  .say:active { transform: translateY(2px); }
+  .say.on { background: var(--gold); border-color: #e0b400; }
+  .sayrow { display: flex; justify-content: flex-end; }
+  .sayrow .say { width: auto; padding: 0 18px; border-radius: 999px; font-family: inherit; font-size: 18px; font-weight: 600; color: var(--ink); }
+  .sayable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+  .sayable:active { transform: scale(0.97); }
+  .know li.sayable::after { content: ' 🔈'; font-size: 13px; opacity: .55; }
+  .reading { outline: 4px solid var(--gold); outline-offset: 2px; border-radius: 16px; background-color: #fff3b0 !important; }
+  .know { margin: 8px 0 0; padding: 0; list-style: none; }
+  .know li { background: #fff6d6; border-radius: 16px; padding: 8px 12px; margin-top: 8px; font-size: 16px; line-height: 1.4; }
+  .know li::before { content: '💡 '; }
+  .q-text { font-family: 'Itim', cursive; font-size: 30px; color: var(--brand-dark); text-align: center; margin: 6px 0; line-height: 1.2; }
+  .res { font-size: 18px; line-height: 1.45; margin-top: 10px; }
+  .res b { color: var(--brand-dark); }
+  .warn { background: #ffe1e1; border-radius: 16px; padding: 8px 12px; margin-top: 10px; font-size: 16px; line-height: 1.4; font-weight: 600; }
+  .src { font-size: 11px; color: #9aa3b5; margin-top: 10px; }
+  .scale { margin-top: 10px; border-radius: 16px; overflow: hidden; border: 3px solid #eef2f7; }
+  .scale div { display: flex; gap: 8px; padding: 6px 10px; font-size: 15px; line-height: 1.3; background: #f7f9fc; }
+  .scale div:nth-child(odd) { background: #eef3f9; }
+  .scale div b { min-width: 48px; color: #2e86c1; }
+  .scale div.cur { background: var(--gold) !important; font-weight: 600; }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 90; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+<a class="home-btn" href="../" aria-label="กลับหน้าหลัก">🏠</a>
+
+<div class="app">
+  <header><h1>🌪️ นักล่าพายุ</h1></header>
+  <div class="modes" id="modes">
+    <button class="chip on" data-mode="bf">🌬️ ลมแรงแค่ไหน</button>
+    <button class="chip" data-mode="tor">🌪️ ทอร์นาโด</button>
+    <button class="chip" data-mode="map">🌀 พายุรอบโลก</button>
+    <button class="chip" data-mode="bottle">🧪 ขวดทอร์นาโด</button>
+    <button class="chip" data-mode="use">⚡ พลังลม</button>
+  </div>
+  <div class="main">
+    <div>
+      <div class="view"><svg id="scene" viewBox="0 0 1000 640" aria-label="นักล่าพายุ"></svg></div>
+      <div id="ctrls"></div>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const scene = $('scene'), ctrls = $('ctrls'), panel = $('panel');
+let mode = 'bf';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function svgPt(ev) {
+  const pt = scene.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  return pt.matrixTransform(scene.getScreenCTM().inverse());
+}
+const setVB = (w, h) => scene.setAttribute('viewBox', `0 0 ${w} ${h}`);
+const knowList = (a) => `<ul class="know">${a.map((k) => `<li>${k}</li>`).join('')}</ul>`;
+function mix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  t = clamp(t, 0, 1);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function cloudShape(cx, cy, s, fill, extra = '') {
+  return `<g ${extra}><ellipse cx="${cx}" cy="${cy + 18 * s}" rx="${110 * s}" ry="${34 * s}" fill="${fill}"/><circle cx="${cx - 52 * s}" cy="${cy + 4 * s}" r="${40 * s}" fill="${fill}"/>
+    <circle cx="${cx}" cy="${cy - 18 * s}" r="${56 * s}" fill="${fill}"/><circle cx="${cx + 54 * s}" cy="${cy + 2 * s}" r="${42 * s}" fill="${fill}"/></g>`;
+}
+const T_LBL = (x, y, txt, size = 26, fill = '#fff', anchor = 'middle') =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="Mitr" font-size="${size}" font-weight="700" fill="${fill}" stroke="#1b2160" stroke-width="${size / 4.5}" paint-order="stroke">${txt}</text>`;
+// A press-and-hold button: fn(true) on press, fn(false) on release. The row it sits in
+// must not be rebuilt while it is held (that would drop the hold).
+function bindHold(el, fn) {
+  const on = (e) => { e.preventDefault(); ensureAudio(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('on'); buzz(10); fn(true); };
+  const off = () => { if (!el.classList.contains('on')) return; el.classList.remove('on'); fn(false); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function bindClicks(map) {
+  for (const b of ctrls.querySelectorAll('[data-a]')) b.addEventListener('click', () => { ensureAudio(); buzz(8); map[b.dataset.a] && map[b.dataset.a](b); });
+}
+
+// ============================================================================
+// 🌬️ BEAUFORT — hold to blow, the town shows each level the way Beaufort's
+// land criteria describe it. km/h per the NOAA Beaufort table (mean wind).
+// ============================================================================
+const BF = [
+  [0, 1, 'ลมสงบ', 'ควันลอยตรงขึ้นฟ้า ใบไม้นิ่ง'],
+  [1, 5, 'ลมเบามาก', 'ควันลอยเอียงไปตามลม แต่ใบไม้ยังไม่ไหว'],
+  [6, 11, 'ลมเบา', 'รู้สึกลมโดนหน้า ใบไม้ไหวเบาๆ'],
+  [12, 19, 'ลมอ่อน', 'ใบไม้และกิ่งเล็กไหวตลอด ธงเริ่มสะบัด'],
+  [20, 28, 'ลมปานกลาง', 'ฝุ่นกับกระดาษปลิว กิ่งไม้เล็กแกว่ง'],
+  [29, 38, 'ลมค่อนข้างแรง', 'ต้นไม้เล็กเอนไปมาทั้งต้น'],
+  [39, 49, 'ลมแรง', 'กิ่งใหญ่แกว่ง สายไฟมีเสียงหวีด กางร่มยาก'],
+  [50, 61, 'ลมแรงมาก', 'ต้นไม้โยกทั้งต้น เดินสวนลมลำบาก ร่มปลิ้น'],
+  [62, 74, 'พายุ', 'กิ่งไม้หักปลิว เดินแทบไม่ได้'],
+  [75, 88, 'พายุแรง', 'กระเบื้องหลังคาเริ่มปลิว'],
+  [89, 102, 'พายุแรงมาก', 'ต้นไม้ถอนรากล้ม บ้านเสียหาย'],
+  [103, 117, 'พายุรุนแรง', 'ของพังเสียหายไปทั่ว รั้วล้ม'],
+  [118, 0, 'ลมแรงเท่าพายุไต้ฝุ่น', 'เสียหายหนักมาก ต้องหลบอยู่ในอาคารที่แข็งแรง'],
+];
+const bfRange = (L) => L === 0 ? 'ไม่ถึง 1 กม./ชม.' : L === 12 ? 'ตั้งแต่ 118 กม./ชม.' : `${BF[L][0]}–${BF[L][1]} กม./ชม.`;
+const bfSay = (L) => `ระดับ ${L} ${BF[L][2]} ลมเร็ว${L === 0 ? 'ไม่ถึง 1' : L === 12 ? 'ตั้งแต่ 118' : ` ${BF[L][0]} ถึง ${BF[L][1]}`} กิโลเมตรต่อชั่วโมง ${BF[L][3]}`;
+let bf = 0, bfHold = false, bfIdle = 0, bfL = 0, bfDmg, bfParts = [], bfSmoke = [], bfSmokeT = 0, bfKidX = 120, bfKidIn = false, bfCups = 0, bfClouds = [80, 420, 760], bfTileT = 0;
+function resetBf() {
+  bf = 0; bfL = 0; bfParts = []; bfSmoke = []; bfKidX = 120; bfKidIn = false;
+  bfDmg = { tiles: 0, twigs: false, tree: false, treeA: 0, fence: false, fenceA: 0 };
+}
+function tilePos(i) {
+  const t = ((i % 6) + 0.5) / 6;
+  return i < 6 ? { x: 580 + t * 120, y: 408 - t * 84, a: -35 } : { x: 700 + t * 120, y: 324 + t * 84, a: 35 };
+}
+function buildBf() {
+  setVB(1000, 640);
+  let tiles = '';
+  for (let i = 0; i < 12; i++) { const p = tilePos(i); tiles += `<rect id="tile${i}" x="-16" y="-6" width="32" height="12" rx="3" fill="#a93226" stroke="#7b241c" stroke-width="2" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.a})"/>`; }
+  scene.innerHTML = `<defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop id="bs0" offset="0"/><stop id="bs1" offset="1"/></linearGradient></defs>
+    <rect width="1000" height="640" fill="url(#bsky)"/>
+    <g id="bClouds"></g>
+    <path d="M0,520 Q250,505 500,518 T1000,512 L1000,640 L0,640 Z" fill="#7ed957"/>
+    <g id="bSmoke"></g>
+    <rect x="600" y="400" width="200" height="120" fill="#fbe7c6" stroke="#8d6e63" stroke-width="4"/>
+    <rect x="680" y="450" width="40" height="70" rx="4" fill="#8d5a3b"/><circle cx="712" cy="488" r="4" fill="#ffd93d"/>
+    <rect x="620" y="425" width="42" height="36" fill="#bfe6ff" stroke="#8d6e63" stroke-width="4"/><rect x="738" y="425" width="42" height="36" fill="#bfe6ff" stroke="#8d6e63" stroke-width="4"/>
+    <path d="M576,404 L700,316 L824,404 Z" fill="#cd6155" stroke="#7b241c" stroke-width="4" stroke-linejoin="round"/>
+    <g id="bTiles">${tiles}</g>
+    <rect x="758" y="330" width="24" height="44" fill="#a1887f" stroke="#5d4037" stroke-width="3"/>
+    <g id="bFence"></g><g id="bTree"></g><g id="bFlag"></g><g id="bStation"></g><g id="bKid"></g><g id="bParts"></g><g id="bRain"></g>
+    <g font-family="Mitr" font-weight="700"><rect x="16" y="16" width="410" height="100" rx="20" fill="rgba(0,0,0,.4)"/>
+      <text id="bKmh" x="34" y="58" font-size="30" fill="#ffd93d"></text><text id="bLev" x="34" y="100" font-size="24" fill="#fff"></text></g>`;
+  placeBf(0, 0);
+}
+function placeBf(dt, now) {
+  // wind level: rises while held, falls slowly after a pause
+  if (bfHold) { bf = Math.min(12.99, bf + 1.5 * dt); bfIdle = 0; }
+  else { bfIdle += dt; if (bfIdle > 1.2) bf = Math.max(0, bf - 0.8 * dt); }
+  const L = Math.floor(bf), k = bf / 12.99;
+  const kmh = L === 12 ? 118 + (bf - 12) * 30 : L === 0 ? bf : BF[L][0] + (BF[L][1] - BF[L][0]) * (bf - L);
+  if (L !== bfL) { if (L > bfL) tone(300 + L * 60, 0.08, 'sine', 0.06); bfL = L; renderBf(); }
+  windSound(k);
+  $('bs0').setAttribute('stop-color', mix('#6ec6ff', '#5d6d84', k)); $('bs1').setAttribute('stop-color', mix('#d8f1ff', '#9aa7b8', k));
+  $('bKmh').textContent = '💨 ' + Math.round(kmh) + ' กม./ชม.';
+  $('bLev').textContent = 'ระดับ ' + L + ' · ' + BF[L][2];
+  // clouds
+  let c = '';
+  bfClouds = bfClouds.map((x, i) => { x += (6 + bf * 28) * dt; if (x > 1150) x = -150; c += cloudShape(x, 90 + i * 40, 0.6 + (i % 2) * 0.2, mix('#ffffff', '#6b7488', k)); return x; });
+  $('bClouds').innerHTML = c;
+  // chimney smoke: straight up at 0, lying flat from about level 4
+  bfSmokeT += dt;
+  if (bfSmokeT > 0.22) { bfSmokeT = 0; bfSmoke.push({ age: 0 }); }
+  let sm = '';
+  for (const p of bfSmoke) {
+    p.age += dt;
+    const x = 770 + p.age * bf * 38, y = 326 - p.age * Math.max(5, 42 - bf * 11) + Math.sin(p.age * 5) * 3;
+    sm += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(8 + p.age * 9).toFixed(1)}" fill="#cfd6df" opacity="${Math.max(0, 0.75 - p.age * 0.3).toFixed(2)}"/>`;
+  }
+  bfSmoke = bfSmoke.filter((p) => p.age < 2.5);
+  $('bSmoke').innerHTML = sm;
+  // damage
+  if (L >= 8 && !bfDmg.twigs) { bfDmg.twigs = true; for (let i = 0; i < 5; i++) bfParts.push({ kind: 'twig', x: 270 + Math.random() * 60, y: 340 + Math.random() * 60, vy: -30 - Math.random() * 40, r: Math.random() * 360 }); crack(); }
+  const tilesWant = L >= 12 ? 10 : L === 11 ? 7 : L === 10 ? 4 : L === 9 ? 2 : 0;
+  bfTileT += dt;
+  if (bfDmg.tiles < tilesWant && bfTileT > 0.35) {
+    bfTileT = 0;
+    const i = [3, 9, 1, 7, 5, 11, 0, 6, 2, 8][bfDmg.tiles], p = tilePos(i);
+    $('tile' + i).setAttribute('visibility', 'hidden');
+    bfParts.push({ kind: 'tile', x: p.x, y: p.y, vy: -160 - Math.random() * 80, r: p.a });
+    bfDmg.tiles++; tone(900, 0.05, 'square', 0.04);
+  }
+  if (L >= 10 && !bfDmg.tree) { bfDmg.tree = true; crack(); buzz([60, 30, 80]); }
+  if (L >= 11 && !bfDmg.fence) { bfDmg.fence = true; crack(); }
+  if (bfDmg.tree) bfDmg.treeA = Math.min(82, bfDmg.treeA + 70 * dt);
+  if (bfDmg.fence) bfDmg.fenceA = Math.min(72, bfDmg.fenceA + 90 * dt);
+  // tree: leans and sways more with every level
+  const sway = Math.sin(now / Math.max(90, 520 - bf * 32)) * (0.4 + bf * 0.7), lean = Math.min(26, bf * 2.1);
+  const ta = bfDmg.tree ? bfDmg.treeA : lean + sway, bare = bfDmg.twigs ? 0.85 : 1;
+  $('bTree').innerHTML = (bfDmg.tree ? `<ellipse cx="262" cy="524" rx="34" ry="10" fill="#6d4c2f"/>` : '') +
+    `<g transform="rotate(${ta.toFixed(1)} 280 520)">${bfDmg.tree ? `<ellipse cx="280" cy="522" rx="30" ry="18" fill="#6d4c2f"/>` : ''}<path d="M268,522 L272,400 L288,400 L292,522 Z" fill="#8d5a3b"/>
+      <circle cx="280" cy="370" r="${70 * bare}" fill="#3e9b3e"/><circle cx="236" cy="405" r="${48 * bare}" fill="#4caf50"/><circle cx="324" cy="405" r="${48 * bare}" fill="#4caf50"/></g>`;
+  // fence (right of the house)
+  let f = '';
+  for (let i = 0; i < 5; i++) { const x = 846 + i * 34; f += `<g transform="rotate(${(bfDmg.fenceA * (0.7 + (i % 2) * 0.3)).toFixed(1)} ${x} 516)"><rect x="${x - 6}" y="452" width="12" height="66" rx="3" fill="#f5deb3" stroke="#a1887f" stroke-width="3"/></g>`; }
+  if (!bfDmg.fence) f += `<rect x="836" y="466" width="150" height="9" fill="#f5deb3" stroke="#a1887f" stroke-width="2"/><rect x="836" y="494" width="150" height="9" fill="#f5deb3" stroke="#a1887f" stroke-width="2"/>`;
+  $('bFence').innerHTML = f;
+  // flag: hangs at 0, stands straight out from level 4
+  const e = clamp(bf / 4, 0, 1), w = Math.sin(now / Math.max(60, 300 - bf * 20)) * (2 + bf * 2);
+  $('bFlag').innerHTML = `<path d="M440,522 L440,326" stroke="#6b6b6b" stroke-width="7"/><circle cx="440" cy="324" r="6" fill="#ffd93d"/>
+    <g transform="rotate(${((1 - e) * 76).toFixed(1)} 440 334)"><path d="M440,334 q40,${w.toFixed(1)} 84,0 l0,50 q-42,${(-w).toFixed(1)} -84,0 Z" fill="#ff6b9d" stroke="#2d3436" stroke-width="3"/></g>`;
+  // anemometer
+  bfCups += kmh * 0.07 * dt;
+  let s = '<path d="M532,522 L532,290" stroke="#555" stroke-width="6"/>';
+  for (let i = 0; i < 3; i++) { const a = bfCups + i * 2.094, x = 532 + Math.cos(a) * 34, y = 288 + Math.sin(a) * 9; s += `<path d="M532,288 L${x.toFixed(1)},${y.toFixed(1)}" stroke="#555" stroke-width="4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${Math.sin(a) > 0 ? '#e74c3c' : '#c0392b'}"/>`; }
+  $('bStation').innerHTML = s;
+  // the child: umbrella gets hard to hold at 6, flips at 7, goes indoors from 7.5
+  const goIn = bf >= 7.5;
+  if (goIn !== bfKidIn) { bfKidIn = goIn; renderBf(); }
+  const tx = goIn ? 700 : 120;
+  bfKidX += clamp(tx - bfKidX, -170 * dt, 170 * dt);
+  if (bfKidX < 676) {
+    const flip = bf >= 7, wob = Math.sin(now / 90) * (bf >= 6 ? 12 : bf * 1.2), walking = Math.abs(tx - bfKidX) > 2;
+    const hop = walking ? Math.abs(Math.sin(now / 110)) * -8 : 0;
+    $('bKid').innerHTML = `<g transform="translate(${bfKidX.toFixed(1)} ${hop.toFixed(1)})"><g transform="rotate(${(Math.min(12, bf * 1.4) + wob).toFixed(1)} 0 470)">
+      <path d="M0,470 L0,${flip ? 400 : 410}" stroke="#555" stroke-width="5"/>
+      ${flip ? '<path d="M-46,372 Q0,422 46,372 L0,402 Z" fill="#ffd93d" stroke="#2d3436" stroke-width="3"/>' : '<path d="M-50,412 Q0,350 50,412 Z" fill="#ffd93d" stroke="#2d3436" stroke-width="3"/>'}</g>
+      <text x="0" y="522" font-size="64" text-anchor="middle">🧒</text></g>`;
+  } else $('bKid').innerHTML = '';
+  // flying leaves / paper / twigs / tiles
+  if (bf >= 2 && Math.random() < bf * 0.9 * dt) bfParts.push({ kind: 'leaf', x: 240 + Math.random() * 90, y: 340 + Math.random() * 90, vy: -10 + Math.random() * 20, r: Math.random() * 360 });
+  if (bf >= 4 && Math.random() < (bf - 3) * 1.1 * dt) bfParts.push({ kind: 'paper', x: -10, y: 470 + Math.random() * 45, vy: -20 - Math.random() * 30, r: 0 });
+  let ps = '';
+  for (const p of bfParts) {
+    const v = 30 + bf * 42;
+    p.x += (p.kind === 'tile' ? v * 1.6 : v) * dt; p.r += (60 + bf * 30) * dt;
+    if (p.kind === 'tile' || p.kind === 'twig') p.vy += 220 * dt; else p.vy += Math.sin(now / 200 + p.x) * 30 * dt;
+    p.y += p.vy * dt;
+    if (p.kind !== 'tile' && p.kind !== 'twig' && p.y > 525) p.vy = -Math.abs(p.vy) - 20;
+    if (p.x > 1040 || p.y > 660) p.dead = 1;
+    const T = `transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) rotate(${p.r.toFixed(0)})"`;
+    if (p.kind === 'leaf') ps += `<ellipse ${T} rx="9" ry="4" fill="#4caf50"/>`;
+    else if (p.kind === 'paper') ps += `<rect ${T} x="-9" y="-6" width="18" height="12" fill="#fff" stroke="#bbb"/>`;
+    else if (p.kind === 'twig') ps += `<path ${T} d="M-16,0 L16,0 M4,0 L12,-8" stroke="#6d4c2f" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+    else ps += `<rect ${T} x="-16" y="-6" width="32" height="12" rx="3" fill="#a93226"/>`;
+  }
+  bfParts = bfParts.filter((p) => !p.dead);
+  $('bParts').innerHTML = ps;
+  let r = '';
+  if (bf >= 9) for (let i = 0; i < 46; i++) { const x = (i * 97 + now * 0.9) % 1100 - 50, y = (i * 59 + now * 0.7) % 560; r += `<path d="M${x.toFixed(0)},${y.toFixed(0)} l${(10 + bf * 2).toFixed(0)},16" stroke="#9fc3e8" stroke-width="3" opacity=".7"/>`; }
+  $('bRain').innerHTML = r;
+}
+function bfRepair() {
+  bfDmg = { tiles: 0, twigs: false, tree: false, treeA: 0, fence: false, fenceA: 0 };
+  for (let i = 0; i < 12; i++) { const t = $('tile' + i); if (t) t.removeAttribute('visibility'); }
+  bf = 0; bfIdle = 9; bfL = 0; renderBf(); cheer(); speak(BF_LINES.fix);
+}
+const BF_LINES = {
+  intro: 'กดค้างปุ่มเป่าลม ให้ลมแรงขึ้นทีละระดับ ดูสิว่าบ้านเราจะเป็นยังไง',
+  fix: 'ซ่อมบ้านเรียบร้อย ลมสงบแล้ว',
+};
+function renderBfCtrls() {
+  ctrls.innerHTML = `<div class="row"><button class="hold" id="bfBlow">💨 กดค้าง เป่าลม</button><button class="chip" data-a="fix">🔧 ซ่อมบ้าน</button></div>`;
+  bindHold($('bfBlow'), (h) => { bfHold = h; if (!h) speak(bfSay(bfL)); });
+  bindClicks({ fix: bfRepair });
+}
+const BF_KNOW = [
+  'มาตรานี้ชื่อ มาตราโบฟอร์ต นายทหารเรืออังกฤษคิดขึ้นเมื่อ พ.ศ. 2348 ดูจากสิ่งรอบตัวก็บอกความแรงลมได้ ไม่ต้องมีเครื่องวัด',
+  'เครื่องวัดลมแบบถ้วยหมุนเรียกว่า อะนีโมมิเตอร์ ยิ่งลมแรง ถ้วยยิ่งหมุนเร็ว',
+  'ลมแรงตั้งแต่ 118 กิโลเมตรต่อชั่วโมง คือระดับ 12 แรงเท่าพายุไต้ฝุ่น',
+  'ลมแรงจัดเมื่อไหร่ ให้อยู่ในอาคาร ห่างหน้าต่าง และไม่ยืนใต้ต้นไม้หรือป้ายโฆษณา',
+];
+function renderBf() {
+  const L = bfL;
+  panel.innerHTML = `<div class="q-text">ระดับ ${L} · ${BF[L][2]}</div>
+    <div class="res" data-say="${bfSay(L)}"><b>💨 ${bfRange(L)}</b><br>👀 ${BF[L][3]}</div>
+    ${bfKidIn ? '<div class="res">🧒 ลมแรงมากแล้ว น้องหลบเข้าบ้านไปแล้ว ปลอดภัย</div>' : ''}
+    <div class="res">👇 กดค้างปุ่มเป่าลม ให้ลมแรงขึ้น ปล่อยมือแล้วลมจะค่อยๆ เบาลง</div>
+    ${knowList(BF_KNOW)}<div class="src">ความเร็วลมเฉลี่ยตามมาตราโบฟอร์ต (NOAA) · สิ่งที่เห็นตามเกณฑ์บนบกของมาตราโบฟอร์ต</div>`;
+  sayKit();
+}
+
+// ============================================================================
+// 🌪️ TORNADO — warm humid air low + cold dry air high + wind shear makes a
+// horizontal roll; a strong updraft tilts it upright into a rotating supercell
+// (mesocyclone); the funnel touches down. EF scale per NWS (3-s gust, km/h).
+// Damage only to things — no people or animals are ever in the path.
+// ============================================================================
+const EF = [
+  [105, 137, 'กิ่งไม้หัก กระเบื้องหลังคาหลุด'],
+  [138, 178, 'หลังคาเปิด ประตูหน้าต่างพัง'],
+  [179, 218, 'หลังคาปลิว ต้นไม้ใหญ่ถอนราก รถถูกยก'],
+  [219, 266, 'ผนังบ้านพัง รถหนักถูกยกแล้วเหวี่ยง'],
+  [267, 322, 'บ้านแข็งแรงพังราบ รถปลิว'],
+  [322, 0, 'บ้านทั้งหลังถูกพัดหายไป'],
+];
+const TH_NUM = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า'];
+const efSay = (i) => `อีเอฟ${TH_NUM[i]} ลม${i === 5 ? 'แรงกว่า 322' : `ราว ${EF[i][0]} ถึง ${EF[i][1]}`} กิโลเมตรต่อชั่วโมง ${EF[i][2]}`;
+const EF_SHORT = ['อีเอฟศูนย์ กิ่งไม้หัก', 'อีเอฟหนึ่ง หลังคาเปิด', 'อีเอฟสอง หลังคาปลิว ต้นไม้ถอนราก', 'อีเอฟสาม ผนังพัง', 'อีเอฟสี่ รถปลิว', 'อีเอฟห้า แรงที่สุดแล้ว'];
+const TOR_OBJ = { fence: 560, tree: 650, hay: 730, barn: 830, car: 940 };
+const TOR_STEP = [
+  ['☀️ อากาศร้อนชื้นอยู่ข้างล่าง', 'ขั้นแรก แดดทำให้อากาศใกล้พื้นดินร้อนและชื้น แตะปุ่มเติมอากาศร้อนชื้น สามครั้ง'],
+  ['❄️ อากาศเย็นแห้งอยู่ข้างบน', 'สูงขึ้นไปมีอากาศเย็นและแห้ง อากาศร้อนเบาอยู่ข้างล่าง อากาศเย็นหนักอยู่ข้างบน อากาศจึงพร้อมจะพุ่งขึ้น แตะเติมอากาศเย็น สามครั้ง'],
+  ['💨 ลมข้างบนแรงกว่าข้างล่าง', 'ลมข้างบนพัดแรงกว่าลมข้างล่าง อากาศตรงกลางจึงถูกม้วนกลิ้ง เป็นท่อลมนอนหมุนอยู่'],
+  ['⬆️ อากาศร้อนพุ่งขึ้น', 'อากาศร้อนพุ่งขึ้นอย่างแรง ดันท่อลมที่นอนอยู่ให้ตั้งขึ้น เมฆฝนฟ้าคะนองยักษ์จึงหมุนทั้งก้อน'],
+  ['🌀 เมฆหมุนทั้งก้อน', 'กดค้างไว้ ให้เมฆหมุนเร็วขึ้น จนงวงลมยื่นลงมาแตะพื้น'],
+  ['🏠 หลบที่ไหนดี', 'ถ้ามีพายุทอร์นาโดมา ควรหลบที่ไหนดี'],
+  ['⭐ เก่งมาก นักล่าพายุ', 'เก่งมาก หนูรู้แล้วว่าทอร์นาโดเกิดยังไง และต้องหลบที่ไหน'],
+];
+const TOR_SAY = {
+  down: 'งวงลมแตะพื้นแล้ว นี่คือพายุทอร์นาโด',
+  rope: 'ทอร์นาโดอ่อนแรงลง ผอมลงเป็นเส้นเชือก แล้วก็หายไป ส่วนใหญ่อยู่แค่ไม่กี่นาที',
+  water: 'พายุงวงช้าง หรือนาคเล่นน้ำ คือลมหมุนที่เกิดเหนือน้ำ พบได้ในทะเลไทย ถ้าเห็นให้รีบพาเรือออกห่าง แตะเรือเลย',
+  safe: 'ดีมาก เรืออยู่ห่างพายุงวงช้างแล้ว ปลอดภัย',
+};
+const TOR_Q = [
+  ['room', '🛁 ห้องเล็กกลางบ้าน ชั้นล่างสุด', true, 'ถูกต้อง ห้องเล็กกลางบ้าน ชั้นล่างสุด ไม่มีหน้าต่าง แล้วก้มตัว เอามือปิดหัวไว้'],
+  ['win', '🪟 ยืนดูที่หน้าต่าง', false, 'ไม่ดีนะ ลมแรงทำให้กระจกแตก เศษแก้วปลิวมาโดนได้'],
+  ['car', '🚗 ขึ้นรถหนี', false, 'ไม่ดีนะ รถถูกลมพัดพลิกได้ ให้เข้าไปหลบในอาคารที่แข็งแรง'],
+  ['bridge', '🌉 หลบใต้สะพาน', false, 'ไม่ดีนะ ใต้สะพานลมยิ่งพัดแรง และมีของปลิวมาด้วย'],
+];
+let T = null;
+function resetTor() {
+  T = { step: 0, warm: 0, cold: 0, roll: 0, tilt: 0, tiltGo: false, s: 0, tx: 380, ef: -1, holding: false, touched: false, roped: false,
+    dmg: { fence: -1, tree: -1, hay: -1, barn: -1, car: -1 }, ans: null, wrong: {}, water: false, ph: 0, debris: [], dots: [], boatX: 560, boatGo: false, boatSafe: false, spX: 700 };
+}
+function buildTor() {
+  setVB(1000, 640);
+  scene.innerHTML = `<defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop id="ts0" offset="0"/><stop id="ts1" offset="1"/></linearGradient></defs>
+    <rect width="1000" height="640" fill="url(#tsky)"/><g id="tBack"></g><g id="tCloud"></g><g id="tGround"></g><g id="tFarm"></g><g id="tAir"></g><g id="tFunnel"></g><g id="tFront"></g>
+    <g id="tHud" font-family="Mitr" font-weight="700"></g>`;
+}
+function torDots(kind, n) {
+  for (let i = 0; i < n; i++) T.dots.push(kind === 'w' ? { k: 'w', x: 60 + Math.random() * 880, y: 455 + Math.random() * 70, ph: Math.random() * 6 } : { k: 'c', x: 60 + Math.random() * 880, y: 80 + Math.random() * 90, ph: Math.random() * 6 });
+}
+function placeTor(dt, now) {
+  if (T.water) { placeSpout(dt, now); return; }
+  const dark = T.step >= 3 ? 0.35 + T.tilt * 0.45 : T.step * 0.08;
+  $('ts0').setAttribute('stop-color', mix('#7cc8f5', '#4d5a6e', dark)); $('ts1').setAttribute('stop-color', mix('#d8f1ff', '#9aa5b3', dark));
+  // spin / funnel
+  if (T.step === 4) {
+    if (T.holding) T.s = Math.min(1, T.s + 0.09 * dt); else T.s = Math.max(0, T.s - (T.touched ? 0.16 : 0.3) * dt);
+    if (!T.touched && T.s >= 0.4) { T.touched = true; speak(TOR_SAY.down); buzz([80, 40, 80]); renderTor(); }
+    const ef = T.s < 0.4 ? -1 : Math.min(5, Math.floor((T.s - 0.4) / 0.6 * 6));
+    if (T.touched && ef > T.ef && T.holding) { T.ef = ef; speak(EF_SHORT[ef]); renderTor(); }
+    if (T.touched && T.s >= 0.4) {
+      T.tx = Math.min(985, T.tx + 40 * dt);
+      for (const k in TOR_OBJ) if (Math.abs(T.tx - TOR_OBJ[k]) < 75 && ef > T.dmg[k]) {
+        const before = T.dmg[k]; T.dmg[k] = ef;
+        if (dmgLevel(k, before) !== dmgLevel(k, ef)) { crack(); for (let i = 0; i < 6; i++) T.debris.push({ a: Math.random() * 6.3, h: 520 - Math.random() * 60, r: 30 + Math.random() * 40, life: 2.5, c: k === 'tree' ? '#4caf50' : k === 'hay' ? '#e8c35a' : '#a1887f' }); }
+      }
+    }
+    if (T.touched && !T.holding && !T.roped && T.s < 0.4) { T.roped = true; speak(TOR_SAY.rope); }
+    if (T.roped && T.s <= 0) { T.step = 5; renderTorCtrls(); renderTor(); setTimeout(() => { if (mode === 'tor' && T.step === 5) speak(TOR_STEP[5][1]); }, 4200); }
+  }
+  if (T.tiltGo) { T.tilt = Math.min(1, T.tilt + dt / 2.6); if (T.tilt >= 1) { T.tiltGo = false; T.step = 4; renderTorCtrls(); renderTor(); speak(TOR_STEP[4][1]); } }
+  if (T.step >= 2 && T.roll < 1) T.roll = Math.min(1, T.roll + dt / 1.2);
+  T.ph += dt * (1 + T.s * 14);
+  windSound(T.step === 4 ? T.s : T.step >= 2 ? 0.15 : 0.05);
+  // background clouds / supercell
+  let cl = '';
+  if (T.tilt <= 0) { cl += cloudShape(200 + Math.sin(now / 4000) * 20, 120, 0.7, '#fff') + cloudShape(720, 150, 0.6, '#fff'); }
+  else {
+    const k = T.tilt, top = 260 - k * 210, col = mix('#ffffff', '#56606f', k), cx = T.step >= 4 ? T.tx : 500;
+    cl += `<path d="M${cx - 300},262 Q${cx - 320},200 ${cx - 240},180 L${cx - 120},${top + 40} Q${cx},${top - 20} ${cx + 120},${top + 40} L${cx + 240},180 Q${cx + 320},200 ${cx + 300},262 Z" fill="${col}"/>`;
+    if (k > 0.6) cl += `<path d="M${cx - 120},${top + 50} Q${cx - 340},${top + 20} ${cx - 400},${top - 4} L${cx + 420},${top - 4} Q${cx + 340},${top + 20} ${cx + 120},${top + 50} Z" fill="${col}" opacity="${((k - 0.6) / 0.4).toFixed(2)}"/>`;
+    // rotating wall cloud under the base
+    if (k > 0.3) {
+      cl += `<ellipse cx="${cx}" cy="266" rx="${130 * k}" ry="24" fill="${mix('#7c8696', '#3d4654', k)}"/>`;
+      for (let i = 0; i < 3; i++) { const a = T.ph * 1.5 + i * 2.1; cl += `<path d="M${(cx + Math.cos(a) * 110 * k).toFixed(0)},${(266 + Math.sin(a) * 16).toFixed(0)} l${(-Math.sin(a) * 30).toFixed(0)},${(Math.cos(a) * 4).toFixed(0)}" stroke="#d9dee6" stroke-width="5" stroke-linecap="round" opacity=".7"/>`; }
+    }
+  }
+  $('tCloud').innerHTML = cl;
+  $('tGround').innerHTML = `<path d="M0,540 Q500,528 1000,540 L1000,640 L0,640 Z" fill="${mix('#7ed957', '#5f9b46', dark)}"/>`;
+  drawFarm();
+  // air: warm/cold dots, shear arrows, horizontal roll
+  let a = '';
+  for (const d of T.dots) {
+    let x = d.x + Math.sin(now / 600 + d.ph) * 6, y = d.y + Math.cos(now / 700 + d.ph) * 4;
+    if (d.k === 'w' && T.tilt > 0) { const cx = T.step >= 4 ? T.tx : 500; x += (cx - x) * T.tilt * 0.85; y -= T.tilt * (y - 280) * 0.9; }
+    if (T.tilt >= 1) continue;
+    a += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="9" fill="${d.k === 'w' ? '#ff8a5b' : '#74b9ff'}" opacity=".85"/>`;
+  }
+  if (T.warm && T.step < 4) a += T_LBL(120, 600, '🔥 ร้อน ชื้น', 24, '#ffd0b8', 'start');
+  if (T.cold && T.step < 4) a += T_LBL(880, 62, '❄️ เย็น แห้ง', 24, '#d6ecff', 'end');
+  if (T.step >= 2 && T.step < 4) {
+    const off = (now / 12) % 40;
+    a += `<path d="M70,505 L190,505" stroke="#fff" stroke-width="10" stroke-dasharray="18 10" stroke-dashoffset="${-off}"/><path d="M190,490 L216,505 L190,520 Z" fill="#fff"/>
+      <path d="M60,200 L380,200" stroke="#fff" stroke-width="14" stroke-dasharray="26 12" stroke-dashoffset="${-off * 2}"/><path d="M380,180 L414,200 L380,220 Z" fill="#fff"/>
+      ${T_LBL(140, 480, 'ลมเบา', 22)}${T_LBL(230, 174, 'ลมแรง', 24)}`;
+    // the roll: rings along a tube that bends upward as the updraft lifts it
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), x = 250 + u * 500, lift = T.tilt * Math.sin(Math.PI * u) * 200, y = 400 - lift;
+      const tiltA = T.tilt * Math.cos(Math.PI * u) * 70, ry = 34 * T.roll, sp = T.ph * 3 + i * 0.4;
+      a += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${(-tiltA).toFixed(1)})"><ellipse rx="12" ry="${ry.toFixed(1)}" fill="none" stroke="#fff" stroke-width="5" opacity=".75"/>
+        <circle cx="${(Math.sin(sp) * 12).toFixed(1)}" cy="${(Math.cos(sp) * ry).toFixed(1)}" r="7" fill="#ffd93d"/></g>`;
+    }
+    if (T.step === 3 || T.tiltGo) a += `<path d="M500,530 L500,${(330 - T.tilt * 60).toFixed(0)}" stroke="#ff6b6b" stroke-width="22" opacity=".8"/><path d="M466,${(340 - T.tilt * 60).toFixed(0)} L500,${(290 - T.tilt * 60).toFixed(0)} L534,${(340 - T.tilt * 60).toFixed(0)} Z" fill="#ff6b6b" opacity=".8"/>`;
+  }
+  $('tAir').innerHTML = a;
+  // funnel
+  let fn = '';
+  if (T.step === 4 && T.s > 0.02) {
+    const len = clamp(T.s / 0.4, 0, 1) * 272, top = 268, bot = top + len, cx = T.tx;
+    const ef = Math.max(0, T.ef), wb = T.touched && T.s >= 0.4 ? 16 + ef * 9 : 8, wt = 60 + ef * 8;
+    const bend = Math.sin(now / 700) * 18 * (len / 272);
+    fn += `<path d="M${cx - wt},${top} Q${cx - wb - 10 + bend},${(top + bot) / 2} ${cx - wb + bend * 1.6},${bot} L${cx + wb + bend * 1.6},${bot} Q${cx + wb + 10 + bend},${(top + bot) / 2} ${cx + wt},${top} Z" fill="#8a8f99" opacity=".92"/>`;
+    for (let i = 1; i < 9; i++) {
+      const u = i / 9, y = top + u * len, w = wt + (wb - wt) * Math.pow(u, 0.6), x0 = cx + bend * 1.6 * u, o = (T.ph * 3 + i * 0.7) % (Math.PI * 2);
+      fn += `<path d="M${(x0 - w * Math.cos(o)).toFixed(0)},${y.toFixed(0)} Q${x0.toFixed(0)},${(y + 6).toFixed(0)} ${(x0 + w * Math.cos(o + 1)).toFixed(0)},${y.toFixed(0)}" stroke="#c9ced6" stroke-width="4" fill="none" opacity=".8"/>`;
+    }
+    if (T.touched && T.s >= 0.4) {
+      const R = 40 + ef * 12;
+      fn += `<ellipse cx="${cx + bend * 1.6}" cy="${bot}" rx="${R + 10}" ry="22" fill="#a1887f" opacity=".5"/>`;
+      for (let i = 0; i < 10; i++) { const q = T.ph * 2.5 + i * 0.63; fn += `<circle cx="${(cx + bend * 1.6 + Math.cos(q) * R).toFixed(0)}" cy="${(bot - 10 + Math.sin(q) * 14 - (i % 3) * 14).toFixed(0)}" r="5" fill="#6d4c2f"/>`; }
+    }
+  }
+  for (const d of T.debris) {
+    d.life -= dt; d.a += dt * 4; d.h -= 40 * dt;
+    fn += `<rect x="${(T.tx + Math.cos(d.a) * d.r).toFixed(0)}" y="${d.h.toFixed(0)}" width="12" height="7" fill="${d.c}" transform="rotate(${(d.a * 90).toFixed(0)} ${(T.tx + Math.cos(d.a) * d.r).toFixed(0)} ${d.h.toFixed(0)})"/>`;
+  }
+  T.debris = T.debris.filter((d) => d.life > 0);
+  $('tFunnel').innerHTML = fn;
+  // HUD
+  let h = '';
+  if (T.step === 4 && T.touched) {
+    const ef = Math.max(0, T.ef);
+    h = `<rect x="16" y="16" width="300" height="96" rx="20" fill="rgba(0,0,0,.45)"/><text x="34" y="58" font-size="34" fill="#ffd93d">🌪️ EF${ef}</text>
+      <text x="34" y="98" font-size="22" fill="#fff">ลม ${EF[ef][0]}${ef === 5 ? '+' : '–' + EF[ef][1]} กม./ชม.</text>`;
+  }
+  $('tHud').innerHTML = h;
+}
+function dmgLevel(k, ef) {
+  if (k === 'barn') return ef >= 3 ? 3 : ef >= 2 ? 2 : ef >= 1 ? 1 : 0;
+  if (k === 'tree') return ef >= 2 ? 2 : ef >= 0 ? 1 : 0;
+  if (k === 'car') return ef >= 3 ? 2 : ef >= 2 ? 1 : 0;
+  return ef >= (k === 'fence' ? 1 : 0) ? 1 : 0;
+}
+function drawFarm() {
+  const D = T.dmg, g = 540;
+  let s = '';
+  // fence
+  const ff = dmgLevel('fence', D.fence);
+  for (let i = 0; i < 4; i++) { const x = 525 + i * 24; s += `<rect x="${x - 4}" y="${g - 48}" width="8" height="50" fill="#f5deb3" stroke="#a1887f" stroke-width="2" transform="rotate(${ff ? 75 : 0} ${x} ${g})"/>`; }
+  if (!ff) s += `<rect x="516" y="${g - 38}" width="90" height="7" fill="#f5deb3" stroke="#a1887f" stroke-width="2"/><rect x="516" y="${g - 18}" width="90" height="7" fill="#f5deb3" stroke="#a1887f" stroke-width="2"/>`;
+  // tree
+  const tf = dmgLevel('tree', D.tree), sc = tf ? 0.7 : 1;
+  s += `<g transform="rotate(${tf >= 2 ? 84 : 0} 650 ${g})">${tf >= 2 ? `<ellipse cx="650" cy="${g}" rx="22" ry="14" fill="#6d4c2f"/>` : ''}<path d="M642,${g} L645,${g - 90} L655,${g - 90} L658,${g} Z" fill="#8d5a3b"/>
+    <circle cx="650" cy="${g - 110}" r="${48 * sc}" fill="#3e9b3e"/><circle cx="622" cy="${g - 88}" r="${32 * sc}" fill="#4caf50"/><circle cx="678" cy="${g - 88}" r="${32 * sc}" fill="#4caf50"/></g>`;
+  // round hay bale
+  if (!dmgLevel('hay', D.hay)) s += `<circle cx="730" cy="${g - 26}" r="28" fill="#e8c35a" stroke="#b8902a" stroke-width="4"/><circle cx="730" cy="${g - 26}" r="14" fill="none" stroke="#b8902a" stroke-width="3"/>`;
+  else s += `<path d="M700,${g - 4} l10,-6 M716,${g - 2} l12,-4 M736,${g - 3} l8,-7 M752,${g - 2} l10,-3" stroke="#e8c35a" stroke-width="4" stroke-linecap="round"/>`;
+  // barn
+  const bf2 = dmgLevel('barn', D.barn);
+  if (bf2 < 3) {
+    s += `<rect x="775" y="${g - 96}" width="110" height="96" fill="#c0392b" stroke="#7b241c" stroke-width="4"/><rect x="810" y="${g - 56}" width="40" height="56" fill="#fff" stroke="#7b241c" stroke-width="3"/>
+      <path d="M810,${g - 56} L850,${g} M850,${g - 56} L810,${g}" stroke="#7b241c" stroke-width="3"/>`;
+    if (bf2 === 0) s += `<path d="M765,${g - 94} L830,${g - 150} L895,${g - 94} Z" fill="#7f8c8d" stroke="#4d5656" stroke-width="4" stroke-linejoin="round"/>`;
+    else if (bf2 === 1) s += `<path d="M765,${g - 94} L830,${g - 150} L848,${g - 134} L820,${g - 120} L840,${g - 94} Z" fill="#7f8c8d" stroke="#4d5656" stroke-width="4" stroke-linejoin="round"/>`;
+  } else s += `<path d="M770,${g} L790,${g - 22} L820,${g - 10} L850,${g - 26} L890,${g} Z" fill="#a04030"/><path d="M780,${g - 8} L880,${g - 20} M790,${g - 2} L870,${g - 30}" stroke="#7b241c" stroke-width="6"/>`;
+  // car
+  const cf = dmgLevel('car', D.car);
+  if (cf < 2) s += `<text x="${cf ? 968 : 940}" y="${cf ? g - 50 : g + 4}" font-size="62" text-anchor="middle" ${cf ? `transform="rotate(180 ${968} ${g - 70})"` : ''}>🚗</text>`;
+  $('tFarm').innerHTML = s;
+}
+// 🌊 waterspout: tap the boat to take it away to the pier
+function placeSpout(dt, now) {
+  windSound(0.25);
+  T.spX = 700 + Math.sin(now / 2600) * 120;
+  if (T.boatGo && !T.boatSafe) { T.boatX = Math.max(150, T.boatX - 150 * dt); if (T.boatX <= 150) { T.boatSafe = true; cheer(); celebrate(30); speak(TOR_SAY.safe); renderTor(); } }
+  const ph = now / 120, sx = T.spX;
+  let s = `<rect width="1000" height="640" fill="#a9c2d8"/>${cloudShape(sx, 120, 1.6, '#6b7686')}
+    <rect y="380" width="1000" height="260" fill="#2f78b7"/><path d="M0,392 q40,-8 80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0 t80,0" fill="none" stroke="#9fd3ff" stroke-width="4" opacity=".6"/>
+    <path d="M0,330 L130,330 L170,384 L0,384 Z" fill="#e8d39b"/><rect x="40" y="350" width="150" height="14" fill="#8d5a3b"/><rect x="60" y="364" width="8" height="40" fill="#6d4c2f"/><rect x="170" y="364" width="8" height="40" fill="#6d4c2f"/>
+    <path d="M${sx - 40},170 Q${sx - 8 + Math.sin(ph / 6) * 10},290 ${sx - 6},388 L${sx + 6},388 Q${sx + 8 + Math.sin(ph / 6) * 10},290 ${sx + 40},170 Z" fill="#c8d3de" opacity=".85"/>`;
+  for (let i = 0; i < 12; i++) { const q = ph / 3 + i * 0.52, r = 30 + (i % 3) * 14; s += `<circle cx="${(sx + Math.cos(q) * r).toFixed(0)}" cy="${(384 + Math.sin(q) * 6 - (i % 4) * 8).toFixed(0)}" r="5" fill="#fff" opacity=".85"/>`; }
+  const rock = Math.sin(now / 300) * (T.boatSafe ? 2 : 5);
+  s += `<g transform="rotate(${rock.toFixed(1)} ${T.boatX} 392)" style="cursor:pointer"><text x="${T.boatX}" y="404" font-size="80" text-anchor="middle" transform="translate(${2 * T.boatX} 0) scale(-1 1)">🚤</text><circle cx="${T.boatX}" cy="380" r="60" fill="transparent"/></g>`;
+  if (!T.boatGo) s += `<text x="${T.boatX}" y="300" font-size="50" text-anchor="middle">👇</text>`;
+  s += T_LBL(500, 600, T.boatSafe ? '✅ เรือปลอดภัยที่ท่าแล้ว' : '🌊 พายุงวงช้าง (นาคเล่นน้ำ)', 30);
+  $('tBack').innerHTML = s;
+  for (const id of ['tCloud', 'tGround', 'tFarm', 'tAir', 'tFunnel', 'tHud']) $(id).innerHTML = '';
+}
+function torDown(e) {
+  if (!T.water || T.boatGo) return;
+  const q = svgPt(e);
+  if (Math.hypot(q.x - T.boatX, q.y - 380) < 90) { T.boatGo = true; buzz(10); blip(600); }
+}
+function torAct(a) {
+  if (a === 'warm' && T.step === 0) { T.warm++; torDots('w', 8); blip(500 + T.warm * 80); if (T.warm >= 3) { T.step = 1; speak(TOR_STEP[1][1]); } renderTorCtrls(); renderTor(); }
+  else if (a === 'cold' && T.step === 1) { T.cold++; torDots('c', 8); blip(900 - T.cold * 80); if (T.cold >= 3) { T.step = 2; speak('แตะปุ่มลม ให้ลมข้างบนพัดแรงกว่าข้างล่าง'); } renderTorCtrls(); renderTor(); }
+  else if (a === 'shear' && T.step === 2) { T.step = 3; T.roll = 0; speak(TOR_STEP[2][1]); renderTorCtrls(); renderTor(); }
+  else if (a === 'lift' && T.step === 3 && !T.tiltGo) { T.tiltGo = true; boop(); speak(TOR_STEP[3][1]); renderTorCtrls(); }
+}
+function torAnswer(id) {
+  const q = TOR_Q.find((x) => x[0] === id);
+  T.ans = id;
+  if (q[2]) { T.step = 6; cheer(); celebrate(50); speak(q[3]); renderTorCtrls(); renderTor(); }
+  else { T.wrong[id] = 1; boop(); speak(q[3]); renderTorCtrls(); renderTor(); }
+}
+function renderTorCtrls() {
+  const sub = `<div class="row"><button class="chip ${T.water ? '' : 'on'}" data-a="land">🌪️ ทอร์นาโด</button><button class="chip ${T.water ? 'on' : ''}" data-a="sea">🌊 พายุงวงช้าง</button></div>`;
+  let b = '';
+  if (!T.water) {
+    if (T.step === 0) b = `<button class="chip go" data-a="warm">☀️ เติมอากาศร้อนชื้น (${T.warm}/3)</button>`;
+    else if (T.step === 1) b = `<button class="chip go" data-a="cold">❄️ เติมอากาศเย็นแห้ง (${T.cold}/3)</button>`;
+    else if (T.step === 2) b = `<button class="chip go" data-a="shear">💨 ให้ลมข้างบนแรงกว่า</button>`;
+    else if (T.step === 3) b = `<button class="chip go" data-a="lift" ${T.tiltGo ? 'disabled' : ''}>⬆️ ให้อากาศร้อนพุ่งขึ้น</button>`;
+    else if (T.step === 4) b = `<button class="hold" id="torSpin">🌀 กดค้าง ให้เมฆหมุน</button>`;
+    else if (T.step === 5) b = TOR_Q.map((q) => `<button class="chip ${T.wrong[q[0]] ? 'no' : ''}" data-a="q_${q[0]}">${q[1]}</button>`).join('');
+    else b = `<button class="chip ok" data-a="again">🔄 ทำทอร์นาโดอีกครั้ง</button>`;
+  } else b = `<button class="chip" data-a="again">🔄 เล่นอีกครั้ง</button>`;
+  ctrls.innerHTML = sub + `<div class="row">${b}</div>`;
+  const map = {
+    land: () => { if (T.water) startTor(false); }, sea: () => { if (!T.water) startTor(true); },
+    again: () => startTor(T.water), warm: () => torAct('warm'), cold: () => torAct('cold'), shear: () => torAct('shear'), lift: () => torAct('lift'),
+  };
+  for (const q of TOR_Q) map['q_' + q[0]] = () => torAnswer(q[0]);
+  bindClicks(map);
+  const sp = $('torSpin');
+  if (sp) bindHold(sp, (h) => { T.holding = h; if (h && !T.touched) T.roped = false; });
+}
+function startTor(water) {
+  resetTor(); T.water = water; buildTor(); renderTorCtrls(); renderTor();
+  speak(water ? TOR_SAY.water : TOR_STEP[0][1]);
+}
+const TOR_KNOW = [
+  'ทอร์นาโดเกิดจากเมฆฝนฟ้าคะนองยักษ์ที่หมุนทั้งก้อน เรียกว่า ซูเปอร์เซลล์',
+  'ทอร์นาโดต่างจากไต้ฝุ่น ทอร์นาโดเล็ก กว้างแค่หลายสิบถึงหลายร้อยเมตร และอยู่ไม่กี่นาที ส่วนไต้ฝุ่นกว้างหลายร้อยกิโลเมตร อยู่ได้หลายวัน',
+  'สหรัฐอเมริกามีทอร์นาโดมากที่สุดในโลก ปีละราว 1,200 ลูก',
+  'ความแรงของทอร์นาโดวัดจากความเสียหายที่ทิ้งไว้ เป็นระดับ อีเอฟศูนย์ ถึง อีเอฟห้า',
+];
+const SPOUT_KNOW = [
+  'ชาวบ้านเรียกว่า พายุงวงช้าง หรือ นาคเล่นน้ำ เพราะดูเหมือนงวงช้างจุ่มลงในน้ำ',
+  'พบได้ทั้งในอ่าวไทยและทะเลอันดามัน มักเกิดใต้เมฆก้อนใหญ่สีเข้ม',
+  'ส่วนใหญ่อยู่ไม่นาน แต่ก็แรงพอจะทำให้เรือพลิกคว่ำได้',
+  'ถ้าพายุงวงช้างขึ้นฝั่ง อาจพัดหลังคาบ้านริมทะเลเสียหายได้',
+];
+function efScale(cur) {
+  return `<div class="scale">${EF.map((r, i) => `<div class="${i === cur ? 'cur' : ''}" data-sayme data-say="${efSay(i)}"><b>EF${i}</b><span>${i === 5 ? 'มากกว่า 322' : r[0] + '–' + r[1]} กม./ชม. · ${r[2]}</span></div>`).join('')}</div>`;
+}
+function renderTor() {
+  if (T.water) {
+    panel.innerHTML = `<div class="q-text">🌊 พายุงวงช้าง</div>
+      <div class="res" data-say="${T.boatSafe ? TOR_SAY.safe : TOR_SAY.water}">${T.boatSafe ? '✅ <b>เรืออยู่ห่างพายุแล้ว</b> ปลอดภัย' : 'ลมหมุนที่เกิดเหนือน้ำ 👆 <b>แตะเรือ</b> พาเรือกลับเข้าท่าให้ห่างพายุ'}</div>
+      <div class="warn">⚠️ เห็นพายุงวงช้างในทะเล ให้รีบออกห่าง และกลับเข้าฝั่ง</div>
+      ${knowList(SPOUT_KNOW)}<div class="src">ข้อมูล: NOAA, กรมอุตุนิยมวิทยา · ภาพย่อส่วน</div>`;
+    sayKit(); return;
+  }
+  const st = TOR_STEP[T.step];
+  let body = `<div class="q-text">${st[0]}</div><div class="res" data-say="${st[1]}">${st[1]}</div>`;
+  if (T.step === 4 && T.touched) body = `<div class="q-text">🌪️ ทอร์นาโด!</div><div class="res" data-say="${T.ef >= 0 ? efSay(T.ef) : TOR_SAY.down}">${T.ef >= 0 ? `<b>EF${T.ef}</b> ${EF[T.ef][2]}` : 'งวงลมแตะพื้นแล้ว'}</div>`;
+  if (T.step === 5 && T.ans) { const q = TOR_Q.find((x) => x[0] === T.ans); body += `<div class="res" data-say="${q[3]}">❌ ${q[3]}</div>`; }
+  if (T.step === 6) { body += `<div class="res" data-say="${TOR_Q[0][3]}">✅ ${TOR_Q[0][3]}</div>`; }
+  panel.innerHTML = body + (T.step >= 4 ? efScale(T.step === 4 && T.touched ? T.ef : -1) : '') +
+    (T.step >= 5 ? '<div class="warn">⚠️ ทอร์นาโดในไทยเกิดน้อยมาก แต่ลมพายุฤดูร้อนพัดหลังคาปลิวได้ ฟ้าครึ้ม ลมแรง ให้เข้าบ้าน ห่างหน้าต่าง</div>' : '') +
+    knowList(TOR_KNOW) + `<div class="src">การเกิดทอร์นาโดตาม NOAA NSSL · ระดับ EF ตาม NWS (ลมกระโชก 3 วินาที แปลงเป็น กม./ชม.) · วิธีหลบภัยตาม NWS</div>`;
+  sayKit();
+}
+
+// ============================================================================
+// 🌀 STORMS AROUND THE WORLD — one kind of storm, three names. Tap warm sea to
+// start one; it drifts west then curves poleward, grows over ≥26.5 °C water,
+// weakens over land or cool sea. Spins anticlockwise north of the equator,
+// clockwise south of it; none form within ~5° of the equator.
+// Map: Natural Earth land (../flags/world.js), Pacific-centred, lon 40°E→20°W.
+// ============================================================================
+const MS = 1000 / 300, LON0 = 40, LAT0 = 50, MAP_H = 360;
+const mxp = (lon) => (((lon - LON0) % 360 + 360) % 360) * MS;
+const myp = (lat) => (LAT0 - lat) * MS;
+const lonOf = (x) => { let l = x / MS + LON0; if (l > 180) l -= 360; return l; };
+const latOf = (y) => LAT0 - y / MS;
+const WARM = [[40, 180, 5, 25], [-180, -100, 5, 25], [-100, -20, 5, 30], [40, 180, -22, -5], [-180, -120, -22, -5]];
+const isWarm = (lon, lat) => WARM.some((w) => lon >= w[0] && lon <= w[1] && lat >= w[2] && lat <= w[3]);
+const BASIN = { ty: 'ไต้ฝุ่น', hu: 'เฮอริเคน', cy: 'ไซโคลน' };
+function basin(lon, lat) {
+  if (lat >= 0) { if (lon >= 100) return 'ty'; if (lon >= 40) return 'cy'; if (lon < 0) return 'hu'; return null; }
+  return (lon >= 40 || lon <= -120) ? 'cy' : null;
+}
+const WHERE = {
+  ty: 'มหาสมุทรแปซิฟิกตะวันตกและทะเลจีนใต้ ใกล้บ้านเรา',
+  hu: 'มหาสมุทรแอตแลนติกและแปซิฟิกตะวันออก แถบทวีปอเมริกา',
+  cy: 'มหาสมุทรอินเดีย ออสเตรเลีย และแปซิฟิกใต้',
+};
+const MAP_SAY = {
+  intro: 'พายุชนิดเดียวกัน แต่มีชื่อต่างกันตามที่เกิด แตะทะเลสีส้มที่อุ่น เพื่อสร้างพายุ',
+  land: 'พายุหมุนเขตร้อนเกิดเหนือทะเลอุ่นเท่านั้น แตะที่ทะเลสีส้มสิ',
+  eq: 'ใกล้เส้นศูนย์สูตร พายุหมุนตัวไม่ได้ เพราะการหมุนของโลกช่วยบิดลมได้น้อยมาก ลองแตะห่างออกไปอีกนิด',
+  cold: 'ทะเลตรงนี้เย็นเกินไป พายุไม่มีพลังงาน เลยไม่โตขึ้น',
+  ts: 'แรงขึ้นเป็นพายุโซนร้อนแล้ว ลมแรงตั้งแต่ 63 กิโลเมตรต่อชั่วโมง',
+  landfall: 'ขึ้นฝั่งแล้ว พายุอ่อนกำลังลง เพราะไม่มีน้ำทะเลอุ่น แต่ยังทำให้ฝนตกหนักได้',
+  cool: 'พายุเข้ามาในทะเลที่เย็นกว่า ไม่มีพลังงาน จึงอ่อนกำลังลง',
+  end: 'พายุสลายไปแล้ว แตะทะเลเพื่อสร้างพายุลูกใหม่',
+};
+const formSay = (b, n) => `เกิดพายุแล้ว ทะเลอุ่นตั้งแต่ 26.5 องศา ให้พลังงานกับพายุ ซีกโลก${n ? 'เหนือหมุนทวนเข็มนาฬิกา' : 'ใต้หมุนตามเข็มนาฬิกา'} ถ้าแรงถึง 118 กิโลเมตรต่อชั่วโมง แถบนี้เรียกว่า ${BASIN[b]}`;
+const strongSay = (b) => `กลายเป็น${BASIN[b]}แล้ว ลมแรงตั้งแต่ 118 กิโลเมตรต่อชั่วโมง เกิดตาพายุตรงกลาง`;
+const MAP_SEEDS = [['th', '🇹🇭 ใกล้ไทย', 138, 13], ['us', '🇺🇸 อเมริกา', -45, 13], ['in', '🇮🇳 อินเดีย', 89, 11], ['au', '🇦🇺 ออสเตรเลีย', 122, -13]];
+let S = null, mDrag = null, landEl = null, mapMsg = '', mapTip = '';
+function buildMap() {
+  setVB(1000, MAP_H);
+  const warm = WARM.map((w) => `<rect x="${mxp(w[0]).toFixed(1)}" y="${myp(w[3]).toFixed(1)}" width="${((w[0] === -180 ? 0 : 0) + (mxp(w[1] - 0.001) - mxp(w[0]))).toFixed(1)}" height="${((w[3] - w[2]) * MS).toFixed(1)}" fill="#ffa94d" opacity=".9"/>`).join('');
+  const land = window.WORLD_LAND || '';
+  scene.innerHTML = `<rect width="1000" height="${MAP_H}" fill="#3b8fd4"/>${warm}
+    <path d="M0,${myp(0)} L1000,${myp(0)}" stroke="#fff" stroke-width="2" stroke-dasharray="10 8" opacity=".6"/>
+    <g transform="scale(${MS / 2}) translate(-440 -68)"><path id="landA" d="${land}" fill="#a8e27f" stroke="#5f9e43" stroke-width="0.6" stroke-linejoin="round"/></g>
+    <g transform="scale(${MS / 2}) translate(280 -68)"><path d="${land}" fill="#a8e27f" stroke="#5f9e43" stroke-width="0.6" stroke-linejoin="round"/></g>
+    ${T_LBL(990, myp(0) - 6, 'เส้นศูนย์สูตร', 16, '#fff', 'end')}
+    <g transform="translate(${mxp(100.5).toFixed(1)} ${myp(13.7).toFixed(1)})"><circle r="5" fill="#ff6b9d" stroke="#fff" stroke-width="2"/>${T_LBL(-8, -8, '🇹🇭 ไทย', 15, '#fff', 'end')}</g>
+    ${T_LBL(mxp(150), myp(32), 'ไต้ฝุ่น', 24, '#ffe9a8')}${T_LBL(mxp(-60), myp(36), 'เฮอริเคน', 24, '#ffe9a8')}${T_LBL(mxp(-128), myp(31), 'เฮอริเคน', 22, '#ffe9a8')}
+    ${T_LBL(mxp(75), myp(-30), 'ไซโคลน', 24, '#ffe9a8')}${T_LBL(mxp(165), myp(-30), 'ไซโคลน', 22, '#ffe9a8')}${T_LBL(mxp(66), myp(6), 'ไซโคลน', 20, '#ffe9a8')}
+    <g id="mStorm"></g>
+    <g font-family="Mitr" font-weight="700"><rect x="478" y="282" width="330" height="70" rx="16" fill="rgba(0,0,0,.45)"/>
+      <text id="mName" x="494" y="312" font-size="22" fill="#ffd93d"></text><text id="mWind" x="494" y="340" font-size="18" fill="#fff"></text></g>`;
+  landEl = $('landA');
+  placeMap(0);
+}
+function isLand(lon, lat) {
+  if (!landEl || !landEl.isPointInFill) return false;
+  try { const p = scene.createSVGPoint(); p.x = (lon + 180) * 2; p.y = (84 - lat) * 2; return landEl.isPointInFill(p); } catch (e) { return false; }
+}
+function stormCat(v) { return v < 63 ? 'dep' : v < 118 ? 'ts' : 'big'; }
+function spawnStorm(lon, lat) {
+  if (isLand(lon, lat)) { speak(MAP_SAY.land); mapTip = 'land'; renderMap(); boop(); return; }
+  if (Math.abs(lat) < 5) { speak(MAP_SAY.eq); mapTip = 'eq'; renderMap(); boop(); return; }
+  const b = basin(lon, lat), warm = isWarm(lon, lat) && b;
+  S = { lon, lat, v: 45, rot: 0, b: b || 'cy', n: lat >= 0, cat: 'dep', land: false, cool: !warm, said: {}, top: 45 };
+  mapTip = warm ? 'form' : 'cold';
+  speak(warm ? formSay(S.b, S.n) : MAP_SAY.cold);
+  blip(500); buzz(10); renderMap();
+}
+function placeMap(dt) {
+  windSound(S ? clamp(S.v / 260, 0, 1) * 0.5 : 0);
+  if (!S) { $('mStorm').innerHTML = ''; $('mName').textContent = '👆 แตะทะเลสีส้ม'; $('mWind').textContent = 'สร้างพายุ หรือกดปุ่มด้านล่าง'; return; }
+  if (!mDrag) {
+    const al = Math.abs(S.lat), nh = S.lat >= 0 ? 1 : -1;
+    S.lon += (al < 20 ? -1.5 : al < 27 ? -0.3 : 1.3) * dt;
+    S.lat += nh * (0.35 + Math.max(0, al - 14) * 0.06) * dt;
+    if (S.lon < -180) S.lon += 360; if (S.lon > 180) S.lon -= 360;
+  }
+  const land = isLand(S.lon, S.lat), b = basin(S.lon, S.lat), warm = !land && b && isWarm(S.lon, S.lat);
+  if (b) S.b = b;
+  if (land) S.v -= 32 * dt; else if (warm) S.v = Math.min(260, S.v + 15 * dt); else S.v -= 12 * dt;
+  S.top = Math.max(S.top, S.v);
+  if (land && !S.land) { S.land = true; if (S.top >= 63) { speak(MAP_SAY.landfall); mapTip = 'landfall'; renderMap(); } }
+  if (!land) S.land = false;
+  if (!land && !warm && !S.cool && S.top >= 63) { S.cool = true; speak(MAP_SAY.cool); mapTip = 'cool'; renderMap(); }
+  const c = stormCat(S.v);
+  if (c !== S.cat) {
+    const up = (c === 'ts' && S.cat === 'dep') || c === 'big';
+    S.cat = c;
+    if (up && !S.said[c]) { S.said[c] = 1; speak(c === 'big' ? strongSay(S.b) : MAP_SAY.ts); mapTip = c === 'big' ? 'big' : 'ts'; blip(c === 'big' ? 900 : 700); if (c === 'big') cheer(); renderMap(); }
+  }
+  const x = mxp(S.lon), y = myp(S.lat);
+  if (S.v < 25 || y < -20 || y > MAP_H + 20) { S = null; speak(MAP_SAY.end); mapTip = 'end'; renderMap(); placeMap(0); return; }
+  const dir = S.n ? -1 : 1;
+  S.rot += dir * (40 + S.v * 1.6) * dt;
+  const R = 10 + S.v * 0.085, eye = S.v >= 118 ? 3 + (S.v - 118) * 0.02 : 0;
+  let arms = '';
+  for (let k = 0; k < 4; k++) {
+    let d = '';
+    for (let i = 0; i <= 18; i++) { const u = i / 18, a = k * Math.PI / 2 - dir * u * 3.4, r = (eye + 2) + u * R; d += (i ? ' L' : 'M') + (r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1); }
+    arms += `<path d="${d}" fill="none" stroke="#fff" stroke-width="${(3 + S.v / 50).toFixed(1)}" stroke-linecap="round" opacity=".9"/>`;
+  }
+  $('mStorm').innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${(R * 1.25).toFixed(1)}" fill="#fff" opacity="${clamp(0.2 + S.v / 400, 0.2, 0.7).toFixed(2)}"/>
+    <g transform="rotate(${S.rot.toFixed(1)})">${arms}</g>${eye ? `<circle r="${eye.toFixed(1)}" fill="#3b8fd4" stroke="#fff" stroke-width="1.5"/>` : '<circle r="3" fill="#fff"/>'}<circle r="${(R + 24).toFixed(0)}" fill="transparent"/></g>`;
+  $('mName').textContent = '🌀 ' + (c === 'big' ? BASIN[S.b] : c === 'ts' ? 'พายุโซนร้อน' : 'พายุดีเปรสชัน') + (S.n ? ' ↺ ซีกโลกเหนือ' : ' ↻ ซีกโลกใต้');
+  $('mWind').textContent = '💨 ลมแรง ' + Math.round(S.v) + ' กม./ชม.' + (land ? ' · บนบก' : warm ? ' · ทะเลอุ่น' : ' · ทะเลเย็น');
+}
+function mapDown(e) {
+  const q = svgPt(e);
+  if (S && Math.hypot(q.x - mxp(S.lon), q.y - myp(S.lat)) < 10 + S.v * 0.085 + 30) { mDrag = { moved: 0 }; try { scene.setPointerCapture(e.pointerId); } catch (_) {} buzz(8); return; }
+  mDrag = { tap: q };
+}
+function mapMove(e) {
+  if (!mDrag || mDrag.tap) return;
+  const q = svgPt(e);
+  S && (S.lon = lonOf(clamp(q.x, 0, 999)), S.lat = latOf(clamp(q.y, 0, MAP_H)));
+}
+function mapUp(e) {
+  if (mDrag && mDrag.tap) { const q = svgPt(e); if (Math.hypot(q.x - mDrag.tap.x, q.y - mDrag.tap.y) < 14) spawnStorm(lonOf(q.x), latOf(q.y)); }
+  mDrag = null;
+}
+function renderMapCtrls() {
+  ctrls.innerHTML = `<div class="row">${MAP_SEEDS.map((s) => `<button class="chip" data-a="${s[0]}">${s[1]}</button>`).join('')}</div>`;
+  const m = {}; for (const s of MAP_SEEDS) m[s[0]] = () => spawnStorm(s[2], s[3]);
+  bindClicks(m);
+}
+const MAP_TIP_TXT = {
+  form: () => formSay(S ? S.b : 'ty', S ? S.n : true), big: () => strongSay(S ? S.b : 'ty'),
+};
+const MAP_KNOW = [
+  'พายุหมุนเขตร้อนเกิดเหนือทะเลที่อุ่นตั้งแต่ 26.5 องศาขึ้นไป น้ำอุ่นคือพลังงานของพายุ',
+  'ซีกโลกเหนือพายุหมุนทวนเข็มนาฬิกา ซีกโลกใต้หมุนตามเข็มนาฬิกา เพราะโลกหมุน',
+  'ตาพายุตรงกลางลมสงบ ฟ้าโปร่ง แต่กำแพงเมฆรอบตาพายุมีลมแรงที่สุด',
+  'ชื่อพายุแถบบ้านเราตั้งไว้ล่วงหน้าโดย 14 ประเทศ ไทยส่งชื่อไปด้วย เช่น เมขลา ชบา ขนุน กระท้อน',
+  'พายุที่ทำความเสียหายมาก จะถูกปลดชื่อออก ไม่นำมาใช้อีก',
+  'พายุไต้ฝุ่นเกย์ ขึ้นฝั่งที่จังหวัดชุมพร เมื่อวันที่ 4 พฤศจิกายน พ.ศ. 2532',
+];
+function renderMap() {
+  let now = '';
+  const tipSay = mapTip && (MAP_SAY[mapTip] || (MAP_TIP_TXT[mapTip] && MAP_TIP_TXT[mapTip]()));
+  if (tipSay) now = `<div class="res" data-say="${tipSay}">${tipSay}</div>`;
+  panel.innerHTML = `<div class="q-text">🌀 พายุเดียวกัน ชื่อต่างกัน</div>${now}
+    ${['ty', 'hu', 'cy'].map((b) => `<div class="res" data-say="${BASIN[b]} เกิดที่${WHERE[b]}"><b>🌀 ${BASIN[b]}</b> · ${WHERE[b]}</div>`).join('')}
+    <div class="res">👆 แตะทะเลสีส้มที่อุ่น ให้เกิดพายุ ลากพายุไปขึ้นฝั่ง หรือไปทะเลเย็นดูสิ</div>
+    ${knowList(MAP_KNOW)}<div class="src">ชื่อเรียกตาม WMO · ลมตั้งแต่ 118 กม./ชม. ตามเกณฑ์กรมอุตุนิยมวิทยา · ชื่อพายุจากคณะกรรมการไต้ฝุ่น · พายุวาดใหญ่กว่าจริง แผนที่ Natural Earth</div>`;
+  sayKit();
+}
+
+// ============================================================================
+// 🧪 TORNADO IN A BOTTLE — two plastic bottles neck to neck. Without a swirl the
+// water "glugs" (air has to bubble up through the neck); swirl it and a vortex
+// opens an air channel in the middle, so it drains faster. Game time is sped up.
+// ============================================================================
+let B = null;
+function resetBottle() { B = { step: 0, fill: 0, colour: 0, tape: 0, flip: 0, flipGo: false, top: 1, om: 0, holding: false, t: 0, swirlT: 0, res: {}, glug: 0, bubbles: [], said: false, drag: null, glit: [...Array(26)].map(() => ({ a: Math.random() * 6.3, r: Math.random(), h: Math.random() })) }; }
+const BOT_SAY = {
+  intro: 'มาทำทอร์นาโดในขวดกัน เริ่มจากเติมน้ำลงในขวดก่อน',
+  colour: 'หยดสีกับโรยกากเพชร จะได้เห็นน้ำวนชัดๆ',
+  tape: 'เอาขวดเปล่าอีกใบคว่ำลงมา ต่อคอขวดให้ชนกัน แล้วพันเทปให้แน่น',
+  flip: 'พลิกขวดเลย',
+  run: 'ดูน้ำไหลลงสิ ถ้าไม่หมุน น้ำจะไหลแบบ บลุ๊ก บลุ๊ก ลองกดค้าง ให้ขวดหมุนวนดู',
+  vortex: 'เกิดน้ำวนเหมือนทอร์นาโด ตรงกลางมีรูให้อากาศขึ้นไป น้ำจึงไหลลงได้เร็วขึ้น',
+  plain: 'น้ำไหลหมดแล้ว ลองพลิกอีกรอบ แล้วหมุนขวดดูสิ ว่าเร็วขึ้นไหม',
+  swirl: 'น้ำวนไหลหมดเร็วมาก ลองพลิกอีกรอบแบบไม่หมุน แล้วเทียบเวลาดู',
+  both: 'หมุนวนแล้วน้ำไหลหมดเร็วกว่า เพราะอากาศขึ้นทางรูตรงกลางได้สะดวก ไม่ต้องแย่งทางกับน้ำ',
+};
+// bottle outline; dir +1 = body below the joint at y=300, −1 = body above
+function botPath(dir) {
+  const Y = (y) => (300 + (y - 300) * dir).toFixed(0);
+  return `M482,${Y(300)} L482,${Y(322)} Q430,${Y(338)} 430,${Y(372)} L430,${Y(572)} Q430,${Y(596)} 452,${Y(596)} L548,${Y(596)} Q570,${Y(596)} 570,${Y(572)} L570,${Y(372)} Q570,${Y(338)} 518,${Y(322)} L518,${Y(300)}`;
+}
+function buildBottle() {
+  setVB(1000, 640);
+  scene.innerHTML = `<defs><clipPath id="cpB"><path d="${botPath(1)} Z"/></clipPath><clipPath id="cpT"><path d="${botPath(-1)} Z"/></clipPath>
+      <linearGradient id="btab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf0d5"/><stop offset="1" stop-color="#f3d9a4"/></linearGradient></defs>
+    <rect width="1000" height="640" fill="#e9f6ff"/><rect y="600" width="1000" height="40" fill="url(#btab)"/>
+    <g id="bot"></g><g id="botHud" font-family="Mitr" font-weight="700"></g>`;
+}
+function placeBottle(dt, now) {
+  if (B.step === 0 && B.fill > 0 && B.fill < 1) B.fill = Math.min(1, B.fill + dt / 1.4);
+  if (B.colour > 0 && B.colour < 1) B.colour = Math.min(1, B.colour + dt / 1.2);
+  if (B.tape > 0 && B.tape < 1) B.tape = Math.min(1, B.tape + dt / 1.2);
+  if (B.flipGo) {
+    B.flip = Math.min(1, B.flip + dt / 0.9);
+    if (B.flip >= 1) { B.flipGo = false; B.flip = 0; B.step = 4; B.top = 1; B.t = 0; B.swirlT = 0; B.om = 0; B.said = false; renderBottleCtrls(); renderBottle(); speak(BOT_SAY.run); }
+  }
+  windSound(0);
+  const running = B.step === 4;
+  if (B.holding) B.om = Math.min(1, B.om + 0.9 * dt); else B.om = Math.max(0, B.om - 0.1 * dt);
+  if (running) {
+    B.t += dt; if (B.om > 0.4) B.swirlT += dt;
+    const rate = 0.085 + 0.13 * B.om;
+    B.top = Math.max(0, B.top - rate * dt);
+    if (B.om > 0.45 && !B.said) { B.said = true; speak(BOT_SAY.vortex); renderBottle(); }
+    if (B.om < 0.4 && B.top > 0.02) { B.glug += dt; if (B.glug > 0.42) { B.glug = 0; B.bubbles.push({ y: 300, r: 9 + Math.random() * 6, x: 500 + (Math.random() - 0.5) * 10 }); tone(140 + Math.random() * 60, 0.07, 'sine', 0.09); } }
+    if (B.top <= 0) {
+      const kind = B.swirlT > B.t * 0.5 ? 'swirl' : 'plain';
+      B.res[kind] = B.t; B.step = 5; B.om = 0; cheer();
+      speak(B.res.swirl && B.res.plain ? BOT_SAY.both : BOT_SAY[kind]);
+      renderBottleCtrls(); renderBottle();
+    }
+  }
+  // drawing
+  const wcol = B.colour > 0 ? mix('#9fd3ff', '#2e86de', B.colour) : '#9fd3ff';
+  let s = '';
+  const two = B.tape > 0 || B.step >= 3;
+  const pre = B.step < 4;                 // before the flip: water sits in the lower bottle
+  let topL, botL;
+  if (pre) { topL = 0; botL = B.fill; } else { topL = B.top; botL = 1 - B.top; }
+  const rot = B.flipGo ? B.flip * 180 : 0;
+  s += `<g transform="rotate(${rot.toFixed(1)} 500 300)">`;
+  // lower bottle water
+  if (botL > 0) { const y = 596 - botL * 236; s += `<g clip-path="url(#cpB)"><rect x="420" y="${y.toFixed(1)}" width="160" height="${(600 - y).toFixed(1)}" fill="${wcol}"/>${running ? `<path d="M440,${y.toFixed(0)} q15,${(Math.sin(now / 90) * 4).toFixed(1)} 30,0 t30,0 t30,0 t30,0" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>` : ''}</g>`; }
+  // upper bottle water (+ vortex)
+  if (topL > 0) {
+    const y = 300 - topL * 296, vw = B.om > 0.3 ? (B.om - 0.3) / 0.7 : 0;
+    s += `<g clip-path="url(#cpT)"><rect x="420" y="${y.toFixed(1)}" width="160" height="${(304 - y).toFixed(1)}" fill="${wcol}"/>`;
+    if (vw > 0) {
+      const w = 12 + vw * 46;
+      s += `<path d="M${500 - w},${y.toFixed(0)} Q${500 - w * 0.25},${((y + 300) / 2).toFixed(0)} 497,302 L503,302 Q${500 + w * 0.25},${((y + 300) / 2).toFixed(0)} ${500 + w},${y.toFixed(0)} Z" fill="#e9f6ff"/>`;
+      for (let i = 0; i < 6; i++) { const u = i / 6, yy = y + (300 - y) * u, ww = w * (1 - u * 0.85) + 10, o = now / (120 - vw * 60) + i; s += `<ellipse cx="500" cy="${yy.toFixed(0)}" rx="${ww.toFixed(0)}" ry="5" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="14 10" stroke-dashoffset="${(o * 10).toFixed(0)}" opacity=".7"/>`; }
+    }
+    // glitter swirling with the water
+    if (B.colour > 0) for (const g of B.glit) { g.a += (0.3 + B.om * 6) * dt / (0.3 + g.r); const gy = 300 - g.h * topL * 280; if (gy < y) continue; const rr = 14 + g.r * 52; s += `<circle cx="${(500 + Math.cos(g.a) * rr).toFixed(0)}" cy="${(gy + Math.sin(g.a) * 4).toFixed(0)}" r="3" fill="#ffd93d"/>`; }
+    for (const b of B.bubbles) { b.y -= 260 * dt; if (b.y > y) s += `<circle cx="${b.x.toFixed(0)}" cy="${b.y.toFixed(0)}" r="${b.r.toFixed(0)}" fill="#e9f6ff" stroke="#fff" stroke-width="2"/>`; else b.dead = 1; }
+    B.bubbles = B.bubbles.filter((b) => !b.dead);
+    s += '</g>';
+  } else if (pre && B.colour > 0) {
+    for (const g of B.glit) { g.a += 0.3 * dt; const gy = 596 - g.h * botL * 230; s += `<circle cx="${(500 + Math.cos(g.a) * (14 + g.r * 52)).toFixed(0)}" cy="${gy.toFixed(0)}" r="3" fill="#ffd93d"/>`; }
+  }
+  // the falling stream
+  if (running && B.top > 0) { const w = 3 + B.om * 4, yb = 596 - botL * 236; s += `<path d="M${500 - w},300 L${500 - w + Math.sin(now / 50) * B.om * 3},${yb.toFixed(0)} L${500 + w},${yb.toFixed(0)} L${500 + w},300 Z" fill="${wcol}"/>`; }
+  s += `<path d="${botPath(1)}" fill="none" stroke="#5d7a99" stroke-width="5" stroke-linejoin="round"/>`;
+  if (two) s += `<path d="${botPath(-1)}" fill="none" stroke="#5d7a99" stroke-width="5" stroke-linejoin="round" opacity="${B.step >= 3 ? 1 : clamp(B.tape * 1.5, 0, 1).toFixed(2)}"/>`;
+  else s += `<path d="M478,300 L522,300 L522,284 L478,284 Z" fill="#e74c3c"/>`;           // cap
+  if (B.tape > 0.5 || B.step >= 3) s += `<rect x="474" y="286" width="52" height="28" rx="5" fill="#bfc9d4" stroke="#7f8c8d" stroke-width="3"/><path d="M478,292 L522,292 M478,300 L522,300 M478,308 L522,308" stroke="#95a5a6" stroke-width="2"/>`;
+  s += '</g>';
+  if (B.step === 0 && B.fill > 0 && B.fill < 1) s += `<path d="M500,40 L500,560" stroke="#9fd3ff" stroke-width="10"/><text x="560" y="70" font-size="70">🚰</text>`;
+  if (B.step === 4 && B.om < 0.3) s += `<g opacity=".8"><circle cx="500" cy="150" r="140" fill="none" stroke="#ff6b9d" stroke-width="6" stroke-dasharray="16 12"><animateTransform attributeName="transform" type="rotate" from="0 500 150" to="360 500 150" dur="3s" repeatCount="indefinite"/></circle></g>`;
+  $('bot').innerHTML = s;
+  // timer + results
+  let h = '';
+  if (B.step >= 4) h += `<rect x="16" y="16" width="270" height="60" rx="18" fill="rgba(0,0,0,.4)"/><text x="34" y="56" font-size="28" fill="#ffd93d">⏱️ ${B.t.toFixed(1)} วินาที</text>`;
+  let ry = 110;
+  for (const k of ['plain', 'swirl']) if (B.res[k]) { h += `<rect x="16" y="${ry - 34}" width="330" height="50" rx="16" fill="${k === 'swirl' ? '#7ed957' : '#fff'}" stroke="#2d3436" stroke-width="2"/><text x="32" y="${ry}" font-size="22" fill="#2d3436">${k === 'swirl' ? '🌀 หมุน' : '💧 ไม่หมุน'}: ${B.res[k].toFixed(1)} วินาที</text>`; ry += 60; }
+  $('botHud').innerHTML = h;
+}
+function bottleAct(a) {
+  if (a === 'fill' && B.step === 0) { B.fill = 0.01; B.step = 1; blip(500); setTimeout(() => { if (mode === 'bottle') speak(BOT_SAY.colour); }, 1500); }
+  else if (a === 'colour' && B.step === 1) { B.colour = 0.01; B.step = 2; blip(700); setTimeout(() => { if (mode === 'bottle') speak(BOT_SAY.tape); }, 1300); }
+  else if (a === 'tape' && B.step === 2) { B.tape = 0.01; B.step = 3; blip(600); setTimeout(() => { if (mode === 'bottle') speak(BOT_SAY.flip); }, 1300); }
+  else if ((a === 'flip' && B.step === 3) || (a === 'again' && B.step === 5)) { B.flipGo = true; B.flip = 0; B.step = 3.5; boop(); buzz(20); }
+  renderBottleCtrls(); renderBottle();
+}
+function renderBottleCtrls() {
+  let b = '';
+  if (B.step === 0) b = '<button class="chip go" data-a="fill">💧 เติมน้ำ</button>';
+  else if (B.step === 1) b = '<button class="chip go" data-a="colour">🎨 หยดสี โรยกากเพชร</button>';
+  else if (B.step === 2) b = '<button class="chip go" data-a="tape">🩹 ต่อขวด พันเทป</button>';
+  else if (B.step === 3) b = '<button class="chip go" data-a="flip">🔃 พลิกขวด!</button>';
+  else if (B.step === 3.5) b = '<button class="chip" disabled>🔃 …</button>';
+  else if (B.step === 4) b = '<button class="hold" id="botSpin">🌀 กดค้าง หมุนขวดเป็นวง</button>';
+  else b = '<button class="chip go" data-a="again">🔃 พลิกอีกรอบ</button>';
+  ctrls.innerHTML = `<div class="row">${b}</div>`;
+  bindClicks({ fill: () => bottleAct('fill'), colour: () => bottleAct('colour'), tape: () => bottleAct('tape'), flip: () => bottleAct('flip'), again: () => bottleAct('again') });
+  const sp = $('botSpin'); if (sp) bindHold(sp, (h) => { B.holding = h; });
+}
+// drawing circles on the bottle also swirls it
+function botDown(e) { if (B.step !== 4) return; const q = svgPt(e); B.drag = Math.atan2(q.y - 200, q.x - 500); try { scene.setPointerCapture(e.pointerId); } catch (_) {} }
+function botMove(e) {
+  if (B.drag === null || B.drag === undefined || B.step !== 4) return;
+  const q = svgPt(e), a = Math.atan2(q.y - 200, q.x - 500);
+  let d = a - B.drag; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  B.drag = a; B.om = Math.min(1, B.om + Math.abs(d) * 0.09);
+}
+function botUp() { if (B) B.drag = null; }
+const BOT_KNOW = [
+  'ตอนไม่หมุน น้ำกับอากาศแย่งกันผ่านคอขวด อากาศต้องดันขึ้นไปเป็นฟองทีละก้อน น้ำจึงไหลแบบ บลุ๊ก บลุ๊ก',
+  'ตอนหมุน น้ำวนเกาะข้างขวด ตรงกลางเกิดรูให้อากาศขึ้นไป น้ำจึงไหลลงได้ต่อเนื่อง',
+  'น้ำวนตรงกลางหมุนเร็วกว่าขอบ เหมือนนักสเก็ตที่หุบแขนแล้วหมุนเร็วขึ้น ทอร์นาโดก็เป็นแบบนี้',
+  'น้ำวนแบบเดียวกันเกิดตอนปล่อยน้ำออกจากอ่างอาบน้ำ',
+];
+function renderBottle() {
+  const step = Math.floor(B.step);
+  const T5 = B.res.swirl && B.res.plain ? BOT_SAY.both : B.res.swirl ? BOT_SAY.swirl : BOT_SAY.plain;
+  const line = [BOT_SAY.intro, BOT_SAY.colour, BOT_SAY.tape, BOT_SAY.flip, B.said ? BOT_SAY.vortex : BOT_SAY.run, T5][step];
+  panel.innerHTML = `<div class="q-text">🧪 ทอร์นาโดในขวด</div>
+    <div class="res" data-say="${line}">${line}</div>
+    <div class="res">🧰 <b>ต้องใช้:</b> ขวดน้ำพลาสติกขนาดเท่ากัน 2 ใบ · น้ำ · เทปพันท่อ · สีผสมอาหาร · กากเพชร</div>
+    <div class="warn">⚠️ ใช้ขวดพลาสติกเท่านั้น ห้ามใช้ขวดแก้ว ให้ผู้ใหญ่ช่วยพันเทปให้แน่น</div>
+    ${knowList(BOT_KNOW)}<div class="src">การทดลองทอร์นาโดในขวด (Tornado in a bottle) · เวลาในเกมเร่งให้เร็วกว่าของจริง</div>`;
+  sayKit();
+}
+
+// ============================================================================
+// ⚡ WIND POWER — a wind turbine (cut-in ~12 km/h, full power ~45 km/h,
+// shuts down above ~90 km/h; power grows with the cube of wind speed) and a
+// sailboat. Thai salt-farm windmills in the facts.
+// ============================================================================
+const WL = [['🍃', 'ลมเบา', 8], ['🌬️', 'ลมกำลังดี', 30], ['💨', 'ลมแรง', 60], ['🌪️', 'ลมแรงจัด', 100]];
+let U = null;
+function resetUse() { U = { sub: 'turbine', w: 1, ang: 0, omg: 0, pw: 0, sail: true, bx: 200, heel: 0, streaks: [...Array(18)].map(() => ({ x: Math.random() * 1000, y: 40 + Math.random() * 440 })), dots: 0 }; }
+const turbP = (k) => k < 12 || k >= 90 ? 0 : Math.min(1, Math.pow(k / 45, 3));
+const TURB_SAY = [
+  'ลมเบาเกินไป ใบพัดหมุนช้า ยังผลิตไฟฟ้าไม่ได้',
+  'ลมกำลังดี ใบพัดหมุน เครื่องปั่นไฟผลิตไฟฟ้าได้ บ้านติดไฟ 1 หลัง',
+  'ลมแรงขึ้น 2 เท่า ได้ไฟฟ้ามากขึ้นหลายเท่า บ้านติดไฟครบทั้ง 4 หลัง',
+  'ลมแรงจัดเกินไป กังหันบิดใบพัดหลบลม แล้วหยุดหมุนเอง เพื่อไม่ให้พัง',
+];
+const BOAT_SAY = [
+  'ลมเบา เรือใบแล่นช้าๆ',
+  'ลมกำลังดี ลมดันใบเรือ เรือแล่นฉิว',
+  'ลมแรง เรือแล่นเร็วและเอียง ต้องนั่งถ่วงน้ำหนักอีกฝั่ง',
+  'ลมแรงจัดอันตราย ชาวเรือจะลดใบเรือ แล้วกลับเข้าฝั่ง',
+];
+const SAIL_DOWN = 'ลดใบเรือลงแล้ว ลมดันได้น้อย เรือแล่นช้าลง';
+function buildUse() { setVB(1000, 640); scene.innerHTML = '<g id="uBg"></g><g id="uWind"></g><g id="uFg"></g><g id="uHud" font-family="Mitr" font-weight="700"></g>'; }
+function placeUse(dt, now) {
+  const k = WL[U.w][2];
+  windSound(k / 140);
+  let wnd = '';
+  for (const s of U.streaks) { s.x += (40 + k * 6) * dt; if (s.x > 1060) { s.x = -80; s.y = 40 + Math.random() * 440; } wnd += `<path d="M${s.x.toFixed(0)},${s.y.toFixed(0)} l${(20 + k * 0.8).toFixed(0)},0" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`; }
+  $('uWind').innerHTML = wnd;
+  if (U.sub === 'turbine') {
+    const p = turbP(k), target = k >= 90 ? 0 : k < 12 ? 0.08 : 0.25 + 0.45 * Math.min(1, k / 45);
+    U.omg += (target - U.omg) * Math.min(1, dt * 0.8); U.ang += U.omg * 360 * dt; U.pw += (p - U.pw) * Math.min(1, dt * 1.2);
+    const lit = Math.round(U.pw * 4 + 0.001), feather = k >= 90;
+    $('uBg').innerHTML = `<rect width="1000" height="640" fill="${k >= 90 ? '#9fb3c8' : '#8fd3ff'}"/><path d="M0,520 Q500,500 1000,520 L1000,640 L0,640 Z" fill="#7ed957"/>`;
+    let f = `<path d="M290,522 L295,178 L305,178 L310,522 Z" fill="#f4f6f8" stroke="#aab4be" stroke-width="3"/><rect x="282" y="160" width="58" height="26" rx="10" fill="#e8ecf0" stroke="#aab4be" stroke-width="3"/>`;
+    for (let i = 0; i < 3; i++) f += `<g transform="rotate(${(U.ang + i * 120).toFixed(1)} 300 172)"><path d="M300,172 C${feather ? '296' : '286'},140 ${feather ? '298' : '290'},90 300,42 C${feather ? '302' : '312'},90 ${feather ? '304' : '316'},140 300,172 Z" fill="#fff" stroke="#9aa6b2" stroke-width="3"/></g>`;
+    f += `<circle cx="300" cy="172" r="12" fill="#dfe4ea" stroke="#9aa6b2" stroke-width="3"/>`;
+    // cable to the houses, electricity dots flowing
+    f += `<path d="M310,512 L600,512 L960,512" stroke="#2d3436" stroke-width="5" fill="none"/>`;
+    U.dots += U.pw * 160 * dt;
+    if (U.pw > 0.02) for (let i = 0; i < 16; i++) { const x = 310 + ((U.dots + i * 44) % 650); f += `<circle cx="${x.toFixed(0)}" cy="512" r="5" fill="#ffd93d"/>`; }
+    for (let i = 0; i < 4; i++) {
+      const x = 620 + i * 100, on = i < lit;
+      f += `<path d="M${x - 40},470 L${x},432 L${x + 40},470 Z" fill="#cd6155" stroke="#7b241c" stroke-width="3"/><rect x="${x - 34}" y="470" width="68" height="44" fill="#fbe7c6" stroke="#8d6e63" stroke-width="3"/>
+        <rect x="${x - 12}" y="478" width="24" height="20" fill="${on ? '#ffd93d' : '#5d6d7e'}" stroke="#8d6e63" stroke-width="2"/>${on ? `<circle cx="${x}" cy="488" r="22" fill="#ffd93d" opacity=".25"/>` : ''}`;
+    }
+    $('uFg').innerHTML = f;
+    $('uHud').innerHTML = `<rect x="16" y="16" width="330" height="96" rx="20" fill="rgba(0,0,0,.4)"/><text x="34" y="58" font-size="28" fill="#fff">💨 ลม ${k} กม./ชม.</text><text x="34" y="98" font-size="28" fill="#ffd93d">⚡ ไฟฟ้า ${Math.round(U.pw * 100)}%</text>`;
+  } else {
+    const v = U.sail ? (k >= 90 ? 40 : k * 2.2) : k * 0.35;
+    U.bx += v * dt; if (U.bx > 1080) U.bx = -80;
+    const heelT = U.sail ? Math.min(24, k * 0.24) : 2; U.heel += (heelT - U.heel) * Math.min(1, dt * 2);
+    const bob = Math.sin(now / (k >= 90 ? 160 : 400)) * (2 + k * 0.05);
+    $('uBg').innerHTML = `<rect width="1000" height="640" fill="${k >= 90 ? '#9fb3c8' : '#8fd3ff'}"/><rect y="400" width="1000" height="240" fill="#2f86d1"/>
+      ${[0, 1, 2, 3].map((i) => `<path d="M${-((now / (30 - Math.min(20, k / 6))) % 160) - 160 + 0},${430 + i * 50} ${[...Array(10)].map(() => 'q40,-' + (6 + k / 12).toFixed(0) + ' 80,0 t80,0').join(' ')}" fill="none" stroke="#9fd3ff" stroke-width="4" opacity=".6"/>`).join('')}`;
+    const sailUp = U.sail;
+    $('uFg').innerHTML = `<g transform="translate(${U.bx.toFixed(0)} ${(410 + bob).toFixed(1)}) rotate(${U.heel.toFixed(1)})">
+      <path d="M-80,0 L80,0 L58,34 L-58,34 Z" fill="#fff" stroke="#2d3436" stroke-width="4"/><path d="M0,0 L0,-210" stroke="#6d4c2f" stroke-width="7"/>
+      ${sailUp ? `<path d="M6,-200 Q${(60 + k * 0.6).toFixed(0)},-110 6,-14 Z" fill="#ff6b9d" stroke="#2d3436" stroke-width="4"/><path d="M-6,-170 Q${(-30 + k * 0.2).toFixed(0)},-90 -6,-20 Z" fill="#ffd93d" stroke="#2d3436" stroke-width="3"/>` : '<path d="M6,-30 L40,-20 L6,-10 Z" fill="#ff6b9d" stroke="#2d3436" stroke-width="3"/>'}
+      <text x="-30" y="-6" font-size="40" text-anchor="middle">🧒</text></g>`;
+    $('uHud').innerHTML = `<rect x="16" y="16" width="330" height="60" rx="20" fill="rgba(0,0,0,.4)"/><text x="34" y="56" font-size="28" fill="#fff">💨 ลม ${k} กม./ชม.</text>`;
+  }
+}
+function useLine() { return U.sub === 'turbine' ? TURB_SAY[U.w] : (U.sail ? BOAT_SAY[U.w] : SAIL_DOWN); }
+function renderUseCtrls() {
+  ctrls.innerHTML = `<div class="row"><button class="chip ${U.sub === 'turbine' ? 'on' : ''}" data-a="turbine">⚡ กังหันลม</button><button class="chip ${U.sub === 'boat' ? 'on' : ''}" data-a="boat">⛵ เรือใบ</button>
+    ${U.sub === 'boat' ? `<button class="chip ${U.sail ? 'on' : ''}" data-a="sail">${U.sail ? '⬇️ ลดใบเรือ' : '⬆️ ชักใบเรือ'}</button>` : ''}</div>
+    <div class="row">${WL.map((w, i) => `<button class="chip ${i === U.w ? 'on' : ''}" data-a="w${i}">${w[0]} ${w[1]}</button>`).join('')}</div>`;
+  const m = {
+    turbine: () => { U.sub = 'turbine'; renderUseCtrls(); renderUse(); speak(useLine()); },
+    boat: () => { U.sub = 'boat'; renderUseCtrls(); renderUse(); speak(useLine()); },
+    sail: () => { U.sail = !U.sail; renderUseCtrls(); renderUse(); speak(useLine()); },
+  };
+  WL.forEach((_, i) => { m['w' + i] = () => { U.w = i; renderUseCtrls(); renderUse(); speak(useLine()); }; });
+  bindClicks(m);
+}
+const USE_KNOW = [
+  'กังหันลมเปลี่ยนแรงลมเป็นไฟฟ้า ไม่มีควัน ไม่ทำให้อากาศเสีย',
+  'ลมแรงขึ้น 2 เท่า กังหันได้พลังงานมากขึ้นราว 8 เท่า',
+  'ประเทศไทยมีฟาร์มกังหันลมผลิตไฟฟ้า เช่น ที่จังหวัดนครราชสีมา',
+  'ชาวนาเกลือที่สมุทรสาครและสมุทรสงคราม ใช้กังหันลมวิดน้ำทะเลเข้านาเกลือ',
+  'เรือใบแล่นทวนลมได้ด้วย โดยแล่นเฉียงซิกแซกไปมา',
+];
+function renderUse() {
+  panel.innerHTML = `<div class="q-text">${U.sub === 'turbine' ? '⚡ กังหันลม' : '⛵ เรือใบ'}</div>
+    <div class="res" data-say="${useLine()}">${useLine()}</div>
+    <div class="res">👇 เลือกความแรงลมด้านล่าง</div>
+    ${knowList(USE_KNOW)}<div class="src">กังหันเริ่มผลิตไฟที่ลมราว 12 กม./ชม. และหยุดเองเมื่อลมเกินราว 90 กม./ชม. (U.S. DOE) · พลังงานลมเพิ่มตามความเร็วลมยกกำลังสาม</div>`;
+  sayKit();
+}
+
+// ============================================================================
+// MODES + POINTER
+// ============================================================================
+function setMode(m) {
+  mode = m; stopReading(); bfHold = false;
+  if (T) T.holding = false; if (B) B.holding = false;
+  for (const b of document.querySelectorAll('#modes .chip')) b.classList.toggle('on', b.dataset.mode === m);
+  ctrls.innerHTML = '';
+  if (m === 'bf') { resetBf(); buildBf(); renderBfCtrls(); renderBf(); speak(BF_LINES.intro); }
+  else if (m === 'tor') { startTor(false); }
+  else if (m === 'map') { S = null; mapTip = ''; buildMap(); renderMapCtrls(); renderMap(); speak(MAP_SAY.intro); }
+  else if (m === 'bottle') { resetBottle(); buildBottle(); renderBottleCtrls(); renderBottle(); speak(BOT_SAY.intro); }
+  else if (m === 'use') { resetUse(); buildUse(); renderUseCtrls(); renderUse(); speak('ลมทำงานให้เราได้ ' + useLine()); }
+}
+for (const b of document.querySelectorAll('#modes .chip')) b.addEventListener('click', () => { ensureAudio(); buzz(8); setMode(b.dataset.mode); });
+scene.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  if (mode === 'tor') torDown(e); else if (mode === 'map') mapDown(e); else if (mode === 'bottle') botDown(e);
+});
+scene.addEventListener('pointermove', (e) => { if (mode === 'map') mapMove(e); else if (mode === 'bottle') botMove(e); });
+const endPtr = (e) => { if (mode === 'map') mapUp(e); else if (mode === 'bottle') botUp(); };
+scene.addEventListener('pointerup', endPtr); scene.addEventListener('pointercancel', () => { mDrag = null; botUp(); });
+
+let last = performance.now();
+function loop(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
+  if (!document.hidden) {
+    try {
+      if (mode === 'bf') placeBf(dt, now);
+      else if (mode === 'tor') placeTor(dt, now);
+      else if (mode === 'map') placeMap(dt);
+      else if (mode === 'bottle') placeBottle(dt, now);
+      else if (mode === 'use') placeUse(dt, now);
+    } catch (e) { console.error(e); }
+  } else windSound(0);
+}
+function tick(now) { loop(now); requestAnimationFrame(tick); }
+
+// ============================================================================
+// SOUND + SPEECH + FX
+// ============================================================================
+let AC = null;
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} }
+}
+function tone(f, d, type = 'sine', v = 0.12) {
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.value = f; o.connect(g).connect(AC.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.linearRampToValueAtTime(0, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  } catch (e) {}
+}
+const blip = (f) => tone(f, 0.12, 'sine', 0.1);
+const boop = () => tone(220, 0.22, 'triangle', 0.12);
+function cheer() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.15), i * 110)); }
+function crack() { tone(160, 0.12, 'square', 0.06); setTimeout(() => tone(90, 0.15, 'square', 0.05), 60); }
+function buzz(p) { if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+// one looping filtered-noise "whoosh" whose loudness and pitch follow the wind (0..1)
+let windN = null, windG = null, windF = null;
+function windSound(k) {
+  if (!AC || AC.state !== 'running') return;
+  try {
+    if (!windN) {
+      const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0);
+      let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.08 * (Math.random() * 2 - 1)) / 1.08; d[i] = l * 3.5; }
+      windN = AC.createBufferSource(); windF = AC.createBiquadFilter(); windG = AC.createGain();
+      windF.type = 'bandpass'; windF.Q.value = 0.7; windG.gain.value = 0;
+      windN.buffer = b; windN.loop = true; windN.connect(windF).connect(windG).connect(AC.destination); windN.start();
+    }
+    const t = AC.currentTime;
+    windG.gain.setTargetAtTime(k * 0.22, t, 0.2);
+    windF.frequency.setTargetAtTime(250 + k * 1100, t, 0.25);
+  } catch (e) {}
+}
+function pickVoice() {
+  try { return (speechSynthesis.getVoices() || []).find(v => (v.lang || '').toLowerCase().startsWith('th')) || null; } catch (e) { return null; }
+}
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+// Recorded clip first (voice/, made by tools/gen_voice.py), device TTS as fallback.
+function speak(text) { stopReading(); sayNow(text); }
+function sayNow(text) {
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  ensureAudio();
+  return new Promise((res) => {
+    let fell = false;
+    const fb = (t) => { fell = true; deviceSpeak(t, res); };
+    if (!window.VoiceClips) { fb(text); return; }
+    VoiceClips.say(text, AC, fb).then((ok) => { if (!fell) res(ok); });
+  });
+}
+function deviceSpeak(text, done) {
+  let fin = false;
+  const end = () => { if (!fin) { fin = true; if (done) done(true); } };
+  if (!('speechSynthesis' in window)) { setTimeout(end, 0); return; }
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'th-TH'; u.rate = 0.9; u.pitch = 1.05;
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onend = end; u.onerror = end;
+    speechSynthesis.speak(u);
+  } catch (e) { end(); }
+  setTimeout(end, 1500 + text.length * 140);
+}
+
+// ---- 🔊 tap-to-hear on every info card (same as ฟ้าฝน) ----
+function sayable(t) {
+  return String(t)
+    .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}️‍]/gu, '')
+    .replace(/\s*\([^)]*[A-Za-z][^)]*\)/g, '').replace(/[A-Za-z][A-Za-z’' ]*[A-Za-z]/g, '')
+    .replace(/กม\.\/ชม\./g, 'กิโลเมตรต่อชั่วโมง').replace(/กม\./g, 'กิโลเมตร').replace(/ชม\./g, 'ชั่วโมง')
+    .replace(/พ\.ศ\./g, 'พุทธศักราช')
+    .replace(/°C/g, ' องศาเซลเซียส').replace(/°/g, ' องศา').replace(/%/g, ' เปอร์เซ็นต์')
+    .replace(/~/g, 'ประมาณ ')
+    .replace(/–/g, ' ถึง ').replace(/[—·:→()↺↻]/g, ' ').replace(/ฯ/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function plainText(el) {
+  const c = el.cloneNode(true);
+  for (const x of c.querySelectorAll('br')) x.replaceWith(' ');
+  for (const x of c.querySelectorAll('div')) x.append(' ');
+  return c.textContent;
+}
+const sayOf = (el) => el.dataset.say !== undefined ? el.dataset.say : sayable(plainText(el));
+let readTok = 0, readBtn = null;
+function clearReading() { for (const e of document.querySelectorAll('.reading')) e.classList.remove('reading'); }
+function stopReading() {
+  if (readBtn) { readBtn.classList.remove('on'); readBtn = null; }
+  clearReading();
+  return ++readTok;
+}
+function hear(el) {
+  const my = stopReading();
+  el.classList.add('reading');
+  sayNow(sayOf(el)).then(() => { if (my === readTok) clearReading(); });
+}
+async function readAll(btn) {
+  if (readBtn === btn) {
+    stopReading(); if (window.VoiceClips) VoiceClips.stop();
+    try { speechSynthesis.cancel(); } catch (e) {}
+    return;
+  }
+  const my = stopReading(); readBtn = btn; btn.classList.add('on');
+  for (const el of panel.querySelectorAll('.sayable')) {
+    if (my !== readTok || !el.isConnected) return;
+    clearReading(); el.classList.add('reading');
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    await sayNow(sayOf(el));
+    if (my !== readTok) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (my === readTok) stopReading();
+}
+const SAY_SEL = '.q-text, .res, .warn, .know li, [data-sayme]';
+function sayKit() {
+  stopReading();
+  const items = [...panel.querySelectorAll(SAY_SEL)].filter((el) => sayOf(el));
+  for (const el of items) {
+    el.classList.add('sayable');
+    el.addEventListener('click', () => { ensureAudio(); buzz(8); hear(el); });
+  }
+  if (items.length < 2) return;
+  panel.insertAdjacentHTML('afterbegin', '<div class="sayrow"><button class="say">🔊 ฟังทั้งการ์ด</button></div>');
+  const btn = panel.querySelector('.sayrow .say');
+  btn.setAttribute('aria-label', 'ฟังทั้งการ์ด');
+  btn.addEventListener('click', () => { ensureAudio(); buzz(8); readAll(btn); });
+}
+function celebrate(n) {
+  const cols = ['#ff6b9d', '#ffd93d', '#7ed957', '#5bc0eb', '#9b59b6', '#ff914d'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    c.style.animationDelay = (Math.random() * 0.4) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3800);
+  }
+}
+
+// Block double-tap zoom on iOS
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTouchEnd < 300) e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+
+setMode('bf');
+requestAnimationFrame(tick);
+
+// Every line the game can say — `index.html?lines` prints them for tools/gen_voice.py.
+VoiceClips.lines(() => {
+  const L = [BF_LINES.intro, BF_LINES.fix, ...EF_SHORT, ...Object.values(TOR_SAY), 'แตะปุ่มลม ให้ลมข้างบนพัดแรงกว่าข้างล่าง',
+    ...Object.values(MAP_SAY), ...Object.values(BOT_SAY), ...TURB_SAY, ...BOAT_SAY, SAIL_DOWN];
+  for (let i = 0; i < 13; i++) L.push(bfSay(i));
+  for (let i = 0; i < 6; i++) L.push(efSay(i));
+  for (const s of TOR_STEP) L.push(s[1]);
+  for (const q of TOR_Q) L.push(q[3]);
+  for (const b of ['ty', 'hu', 'cy']) { L.push(strongSay(b)); for (const n of [true, false]) L.push(formSay(b, n)); }
+  for (let i = 0; i < 4; i++) L.push('ลมทำงานให้เราได้ ' + TURB_SAY[i]);
+  const grab = () => L.push(...[...panel.querySelectorAll('.sayable')].map(sayOf));
+  for (let i = 0; i < 13; i++) { bfL = i; bfKidIn = i >= 8; renderBf(); grab(); }
+  resetTor();
+  for (let s = 0; s <= 6; s++) { T.step = s; T.touched = false; renderTor(); grab(); }
+  T.step = 4; T.touched = true; for (let e = -1; e < 6; e++) { T.ef = e; renderTor(); grab(); }
+  T.step = 5; for (const q of TOR_Q) { T.ans = q[0]; renderTor(); grab(); }
+  T.water = true; for (const s of [false, true]) { T.boatSafe = s; renderTor(); grab(); }
+  for (const t of ['', 'land', 'eq', 'cold', 'ts', 'landfall', 'cool', 'end']) { mapTip = t; S = null; renderMap(); grab(); }
+  resetBottle(); for (const st of [0, 1, 2, 3, 4, 5]) { B.step = st; for (const sd of [false, true]) { B.said = sd; B.res = st === 5 ? { plain: 1 } : {}; renderBottle(); grab(); } }
+  B.step = 5; B.res = { swirl: 1 }; renderBottle(); grab(); B.res = { swirl: 1, plain: 2 }; renderBottle(); grab();
+  resetUse(); for (const sub of ['turbine', 'boat']) for (const sail of [true, false]) for (let w = 0; w < 4; w++) { U.sub = sub; U.sail = sail; U.w = w; renderUse(); grab(); }
+  return L;
+});
+</script>
+<script>
+/* Auto-update: offer a "tap to update" pill when a new version is deployed
+   (never reload on its own while a child is playing). */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var sw = navigator.serviceWorker, reloading = false, shown = false;
+  if (sw.controller) {
+    sw.addEventListener('controllerchange', function () {
+      if (reloading) return; reloading = true; location.reload();
+    });
+  }
+  function offer(worker) {
+    if (shown || !worker || !sw.controller) return;
+    shown = true;
+    var st = document.createElement('style');
+    st.textContent = '@keyframes swUpIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translateX(-50%)}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.textContent = '✨ มีเวอร์ชันใหม่ · แตะอัปเดต';
+    b.setAttribute('style', 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));'
+      + 'transform:translateX(-50%);z-index:99999;font-family:inherit;font-size:16px;font-weight:600;'
+      + 'color:#fff;background:#ff6b9d;border:3px solid #e54b82;border-radius:999px;padding:11px 20px;'
+      + 'box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:swUpIn .3s ease;');
+    b.onclick = function () { b.disabled = true; b.textContent = '⏳ กำลังอัปเดต…'; worker.postMessage({ type: 'skipWaiting' }); };
+    document.body.appendChild(b);
+  }
+  function track(w) {
+    if (!w) return;
+    if (w.state === 'installed') { offer(w); return; }
+    w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+  }
+  function watch(reg) {
+    if (!reg) return;
+    if (reg.waiting) offer(reg.waiting);
+    track(reg.installing);
+    reg.addEventListener('updatefound', function () { track(reg.installing); });
+    function check() { reg.update().catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+    setInterval(check, 60000);
+  }
+  sw.getRegistration().then(watch).catch(function () {});
+})();
+</script>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c482e4c3c51640e49646e4d60f52d282"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
