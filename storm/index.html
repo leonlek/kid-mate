@@ -688,6 +688,76 @@ const MAP_SAY = {
 const formSay = (b, n) => `เกิดพายุแล้ว ทะเลอุ่นตั้งแต่ 26.5 องศา ให้พลังงานกับพายุ ซีกโลก${n ? 'เหนือหมุนทวนเข็มนาฬิกา' : 'ใต้หมุนตามเข็มนาฬิกา'} ถ้าแรงถึง 118 กิโลเมตรต่อชั่วโมง แถบนี้เรียกว่า ${BASIN[b]}`;
 const strongSay = (b) => `กลายเป็น${BASIN[b]}แล้ว ลมแรงตั้งแต่ 118 กิโลเมตรต่อชั่วโมง เกิดตาพายุตรงกลาง`;
 const MAP_SEEDS = [['th', '🇹🇭 ใกล้ไทย', 138, 13], ['us', '🇺🇸 อเมริกา', -45, 13], ['in', '🇮🇳 อินเดีย', 89, 11], ['au', '🇦🇺 ออสเตรเลีย', 122, -13]];
+// 🏆 Record storms replayed along their real (approximate) tracks. Winds = 1-minute
+// sustained: Patricia per NHC (peak 185 kt ≈ 345 km/h, landfall 150 mph ≈ 240 km/h),
+// Haiyan per JTWC (peak 170 kt ≈ 315 km/h, landfall at Guiuan at peak strength).
+// Track rows: [seconds, lon, lat, km/h, event].
+const REC = {
+  pat: {
+    name: 'เฮอริเคนแพทริเซีย', chip: '🏆 แพทริเซีย 2015', b: 'hu', year: 'ปี 2015 (พ.ศ. 2558)',
+    track: [[0, -94, 13.4, 55, 'start'], [5, -97.5, 13.3, 65], [8, -100, 13.4, 85, 'rapid'], [12, -102.6, 14.2, 200],
+      [16, -104.6, 15.8, 345, 'peak'], [20, -105.4, 17.3, 330], [24, -105.5, 18.5, 280, 'weak'], [30, -105, 19.4, 240, 'landfall'],
+      [34, -103.4, 21.6, 120], [38, -101.8, 24, 45, 'end']],
+    say: {
+      start: 'นี่คือเฮอริเคนแพทริเซีย ปี 2558 เริ่มจากพายุดีเปรสชัน ทางใต้ของประเทศเม็กซิโก',
+      rapid: 'ทะเลตรงนี้อุ่นมาก พายุแรงขึ้นเร็วสุดๆ จากพายุโซนร้อน กลายเป็นเฮอริเคนระดับแรงที่สุด ในวันเดียว',
+      peak: 'ลมแรง 345 กิโลเมตรต่อชั่วโมง แรงที่สุดในโลกเท่าที่เคยวัดได้ เร็วเกือบ 3 เท่าของรถบนทางด่วน',
+      weak: 'ก่อนขึ้นฝั่ง พายุอ่อนกำลังลงเร็วมาก',
+      landfall: 'ขึ้นฝั่งที่ประเทศเม็กซิโก ลมยังแรง 240 กิโลเมตรต่อชั่วโมง ภูเขาสูงทำให้พายุสลายเร็ว',
+      end: 'พายุสลายไปแล้ว ผู้คนได้รับการเตือนล่วงหน้า และอพยพไปที่ปลอดภัยหลายหมื่นคน ชื่อแพทริเซียถูกปลด ไม่นำมาใช้อีก',
+    },
+    facts: [
+      ['💨 ลมแรงสุด 345 กม./ชม. แรงที่สุดในโลกเท่าที่เคยวัดได้', 'ลมแรงสุด 345 กิโลเมตรต่อชั่วโมง แรงที่สุดในโลกเท่าที่เคยวัดได้'],
+      ['⚡ จากพายุโซนร้อนเป็นเฮอริเคนระดับ 5 ภายใน 24 ชั่วโมง', 'จากพายุโซนร้อน เป็นเฮอริเคนระดับห้า ภายใน 24 ชั่วโมง'],
+      ['🏖️ ขึ้นฝั่งเม็กซิโก 23 ต.ค. 2558 ลม 240 กม./ชม.', 'ขึ้นฝั่งประเทศเม็กซิโก วันที่ 23 ตุลาคม 2558 ลมแรง 240 กิโลเมตรต่อชั่วโมง'],
+      ['🚌 เตรียมอพยพราว 50,000 คนก่อนพายุมา', 'ก่อนพายุมา มีการเตรียมอพยพผู้คนราว ห้าหมื่นคน'],
+    ],
+  },
+  hai: {
+    name: 'ไต้ฝุ่นไห่เยี่ยน', chip: '🏆 ไห่เยี่ยน 2013', b: 'ty', year: 'ปี 2013 (พ.ศ. 2556)',
+    track: [[0, 156, 6.1, 55, 'start'], [4, 151, 6.6, 100], [8, 143, 7.2, 220], [11, 136, 7.9, 290], [14, 130, 9.8, 315, 'peak'],
+      [21, 125.7, 11, 315, 'landfall'], [25, 121.5, 11.6, 230], [28, 119, 12, 200, 'sea'], [32, 114, 14.5, 175],
+      [36, 109.5, 17.8, 140], [40, 106.8, 20.8, 110, 'vietnam'], [44, 107.5, 22.6, 45, 'end']],
+    say: {
+      start: 'นี่คือไต้ฝุ่นไห่เยี่ยน ปี 2556 เกิดกลางมหาสมุทรแปซิฟิก แล้วเคลื่อนมาทางตะวันตก',
+      peak: 'ลมแรงถึง 315 กิโลเมตรต่อชั่วโมง เป็นซูเปอร์ไต้ฝุ่น หนึ่งในพายุที่แรงที่สุดเท่าที่เคยวัดได้',
+      landfall: 'ขึ้นฝั่งที่ประเทศฟิลิปปินส์ ตอนที่แรงที่สุด น้ำทะเลถูกลมดันขึ้นมาท่วมเมือง สูงกว่า 5 เมตร',
+      sea: 'ข้ามฟิลิปปินส์ออกมาที่ทะเลจีนใต้ พายุอ่อนกำลังลง',
+      vietnam: 'ขึ้นฝั่งที่ภาคเหนือของประเทศเวียดนาม แรงน้อยลงมากแล้ว',
+      end: 'พายุสลายไปแล้ว ไห่เยี่ยนสร้างความเสียหายมาก ชื่อนี้จึงถูกปลด ไม่นำมาใช้อีก',
+    },
+    facts: [
+      ['💨 ลมแรง 315 กม./ชม. ซูเปอร์ไต้ฝุ่น', 'ลมแรง 315 กิโลเมตรต่อชั่วโมง เป็นซูเปอร์ไต้ฝุ่น'],
+      ['🏖️ ขึ้นฝั่งฟิลิปปินส์ที่เมืองกีวัน 8 พ.ย. 2556 ตอนแรงที่สุด', 'ขึ้นฝั่งประเทศฟิลิปปินส์ วันที่ 8 พฤศจิกายน 2556 ตอนที่แรงที่สุด'],
+      ['🌊 คลื่นพายุซัดฝั่งสูง 5.2 เมตร ที่สนามบินตาโคลบัน', 'น้ำทะเลถูกลมดันขึ้นมา สูงห้าจุดสองเมตร ที่สนามบินตาโคลบัน'],
+      ['🇵🇭 คนฟิลิปปินส์เรียกพายุนี้ว่า โยลันดา', 'คนฟิลิปปินส์เรียกพายุนี้ว่า โยลันดา'],
+    ],
+  },
+};
+const recAt = (r, t) => {
+  const k = r.track; let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++;
+  const a = k[i], b = k[i + 1], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+  return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u];
+};
+function startRecord(id) {
+  const r = REC[id], p = r.track[0];
+  const path = r.track.map((q, i) => (i ? 'L' : 'M') + mxp(q[1]).toFixed(1) + ',' + myp(q[2]).toFixed(1)).join(' ');
+  const pk = r.track.find((q) => q[4] === 'peak');
+  S = { lon: p[1], lat: p[2], v: p[3], rot: 0, b: r.b, n: true, cat: 'dep', land: false, cool: true, said: {}, top: p[3], rec: id, t: 0, ev: 0,
+    trail: `<path d="${path}" fill="none" stroke="#ffd93d" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".9"/>
+      <text x="${mxp(pk[1]).toFixed(1)}" y="${(myp(pk[2]) + 34).toFixed(1)}" font-size="20" text-anchor="middle">🏆</text>` };
+  recId = id; mapTip = 'rec'; recEv = 'start';
+  blip(800); buzz(10); recStep(0); renderMap();
+}
+function recStep(dt) {
+  const r = REC[S.rec]; S.t += dt;
+  [S.lon, S.lat, S.v] = recAt(r, S.t); S.top = Math.max(S.top, S.v);
+  while (S.ev < r.track.length && r.track[S.ev][0] <= S.t) {
+    const e = r.track[S.ev][4]; S.ev++;
+    if (e) { recEv = e; speak(r.say[e]); if (e === 'peak') { cheer(); buzz([20, 40, 20]); } else blip(600); renderMap(); }
+  }
+}
+let recId = '', recEv = '';
 let S = null, mDrag = null, landEl = null, mapMsg = '', mapTip = '';
 function buildMap() {
   setVB(1000, MAP_H);
@@ -716,35 +786,43 @@ function spawnStorm(lon, lat) {
   if (isLand(lon, lat)) { speak(MAP_SAY.land); mapTip = 'land'; renderMap(); boop(); return; }
   if (Math.abs(lat) < 5) { speak(MAP_SAY.eq); mapTip = 'eq'; renderMap(); boop(); return; }
   const b = basin(lon, lat), warm = isWarm(lon, lat) && b;
+  recId = '';
   S = { lon, lat, v: 45, rot: 0, b: b || 'cy', n: lat >= 0, cat: 'dep', land: false, cool: !warm, said: {}, top: 45 };
   mapTip = warm ? 'form' : 'cold';
   speak(warm ? formSay(S.b, S.n) : MAP_SAY.cold);
   blip(500); buzz(10); renderMap();
 }
 function placeMap(dt) {
-  windSound(S ? clamp(S.v / 260, 0, 1) * 0.5 : 0);
+  windSound(S ? clamp(S.v / 345, 0, 1) * 0.5 : 0);
   if (!S) { $('mStorm').innerHTML = ''; $('mName').textContent = '👆 แตะทะเลสีส้ม'; $('mWind').textContent = 'สร้างพายุ หรือกดปุ่มด้านล่าง'; return; }
+  let land = false, warm = true, c;
+  if (S.rec) {
+    recStep(dt);
+    if (S.t > REC[S.rec].track[REC[S.rec].track.length - 1][0] + 1.5) { S = null; renderMap(); placeMap(0); return; }
+    c = stormCat(S.v); S.cat = c;
+  } else {
   if (!mDrag) {
     const al = Math.abs(S.lat), nh = S.lat >= 0 ? 1 : -1;
     S.lon += (al < 20 ? -1.5 : al < 27 ? -0.3 : 1.3) * dt;
     S.lat += nh * (0.35 + Math.max(0, al - 14) * 0.06) * dt;
     if (S.lon < -180) S.lon += 360; if (S.lon > 180) S.lon -= 360;
   }
-  const land = isLand(S.lon, S.lat), b = basin(S.lon, S.lat), warm = !land && b && isWarm(S.lon, S.lat);
+  const b = basin(S.lon, S.lat); land = isLand(S.lon, S.lat); warm = !land && b && isWarm(S.lon, S.lat);
   if (b) S.b = b;
   if (land) S.v -= 32 * dt; else if (warm) S.v = Math.min(260, S.v + 15 * dt); else S.v -= 12 * dt;
   S.top = Math.max(S.top, S.v);
   if (land && !S.land) { S.land = true; if (S.top >= 63) { speak(MAP_SAY.landfall); mapTip = 'landfall'; renderMap(); } }
   if (!land) S.land = false;
   if (!land && !warm && !S.cool && S.top >= 63) { S.cool = true; speak(MAP_SAY.cool); mapTip = 'cool'; renderMap(); }
-  const c = stormCat(S.v);
+  c = stormCat(S.v);
   if (c !== S.cat) {
     const up = (c === 'ts' && S.cat === 'dep') || c === 'big';
     S.cat = c;
     if (up && !S.said[c]) { S.said[c] = 1; speak(c === 'big' ? strongSay(S.b) : MAP_SAY.ts); mapTip = c === 'big' ? 'big' : 'ts'; blip(c === 'big' ? 900 : 700); if (c === 'big') cheer(); renderMap(); }
   }
+  }
   const x = mxp(S.lon), y = myp(S.lat);
-  if (S.v < 25 || y < -20 || y > MAP_H + 20) { S = null; speak(MAP_SAY.end); mapTip = 'end'; renderMap(); placeMap(0); return; }
+  if (!S.rec && (S.v < 25 || y < -20 || y > MAP_H + 20)) { S = null; speak(MAP_SAY.end); mapTip = 'end'; renderMap(); placeMap(0); return; }
   const dir = S.n ? -1 : 1;
   S.rot += dir * (40 + S.v * 1.6) * dt;
   const R = 10 + S.v * 0.085, eye = S.v >= 118 ? 3 + (S.v - 118) * 0.02 : 0;
@@ -754,14 +832,14 @@ function placeMap(dt) {
     for (let i = 0; i <= 18; i++) { const u = i / 18, a = k * Math.PI / 2 - dir * u * 3.4, r = (eye + 2) + u * R; d += (i ? ' L' : 'M') + (r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1); }
     arms += `<path d="${d}" fill="none" stroke="#fff" stroke-width="${(3 + S.v / 50).toFixed(1)}" stroke-linecap="round" opacity=".9"/>`;
   }
-  $('mStorm').innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${(R * 1.25).toFixed(1)}" fill="#fff" opacity="${clamp(0.2 + S.v / 400, 0.2, 0.7).toFixed(2)}"/>
+  $('mStorm').innerHTML = (S.trail || '') + `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${(R * 1.25).toFixed(1)}" fill="#fff" opacity="${clamp(0.2 + S.v / 400, 0.2, 0.7).toFixed(2)}"/>
     <g transform="rotate(${S.rot.toFixed(1)})">${arms}</g>${eye ? `<circle r="${eye.toFixed(1)}" fill="#3b8fd4" stroke="#fff" stroke-width="1.5"/>` : '<circle r="3" fill="#fff"/>'}<circle r="${(R + 24).toFixed(0)}" fill="transparent"/></g>`;
-  $('mName').textContent = '🌀 ' + (c === 'big' ? BASIN[S.b] : c === 'ts' ? 'พายุโซนร้อน' : 'พายุดีเปรสชัน') + (S.n ? ' ↺ ซีกโลกเหนือ' : ' ↻ ซีกโลกใต้');
-  $('mWind').textContent = '💨 ลมแรง ' + Math.round(S.v) + ' กม./ชม.' + (land ? ' · บนบก' : warm ? ' · ทะเลอุ่น' : ' · ทะเลเย็น');
+  $('mName').textContent = S.rec ? '🏆 ' + REC[S.rec].name + ' ' + REC[S.rec].year.slice(3, 7) : '🌀 ' + (c === 'big' ? BASIN[S.b] : c === 'ts' ? 'พายุโซนร้อน' : 'พายุดีเปรสชัน') + (S.n ? ' ↺ ซีกโลกเหนือ' : ' ↻ ซีกโลกใต้');
+  $('mWind').textContent = '💨 ลมแรง ' + Math.round(S.v / 5) * 5 + ' กม./ชม.' + (S.rec ? (S.v >= 300 ? ' · 🔥 แรงมาก!' : '') : land ? ' · บนบก' : warm ? ' · ทะเลอุ่น' : ' · ทะเลเย็น');
 }
 function mapDown(e) {
   const q = svgPt(e);
-  if (S && Math.hypot(q.x - mxp(S.lon), q.y - myp(S.lat)) < 10 + S.v * 0.085 + 30) { mDrag = { moved: 0 }; try { scene.setPointerCapture(e.pointerId); } catch (_) {} buzz(8); return; }
+  if (S && !S.rec && Math.hypot(q.x - mxp(S.lon), q.y - myp(S.lat)) < 10 + S.v * 0.085 + 30) { mDrag = { moved: 0 }; try { scene.setPointerCapture(e.pointerId); } catch (_) {} buzz(8); return; }
   mDrag = { tap: q };
 }
 function mapMove(e) {
@@ -774,8 +852,10 @@ function mapUp(e) {
   mDrag = null;
 }
 function renderMapCtrls() {
-  ctrls.innerHTML = `<div class="row">${MAP_SEEDS.map((s) => `<button class="chip" data-a="${s[0]}">${s[1]}</button>`).join('')}</div>`;
+  ctrls.innerHTML = `<div class="row">${MAP_SEEDS.map((s) => `<button class="chip" data-a="${s[0]}">${s[1]}</button>`).join('')}</div>
+    <div class="row">${Object.keys(REC).map((k) => `<button class="chip" data-a="rec_${k}">${REC[k].chip}</button>`).join('')}</div>`;
   const m = {}; for (const s of MAP_SEEDS) m[s[0]] = () => spawnStorm(s[2], s[3]);
+  for (const k of Object.keys(REC)) m['rec_' + k] = () => startRecord(k);
   bindClicks(m);
 }
 const MAP_TIP_TXT = {
@@ -790,6 +870,14 @@ const MAP_KNOW = [
   'พายุไต้ฝุ่นเกย์ ขึ้นฝั่งที่จังหวัดชุมพร เมื่อวันที่ 4 พฤศจิกายน พ.ศ. 2532',
 ];
 function renderMap() {
+  if (recId && mapTip === 'rec') {
+    const r = REC[recId], line = r.say[recEv] || r.say.start;
+    panel.innerHTML = `<div class="q-text">🏆 ${r.name} · ${r.year}</div><div class="res" data-say="${line}">${line}</div>
+      ${r.facts.map((f) => `<div class="res" data-say="${f[1]}">${f[0]}</div>`).join('')}
+      <div class="res">👆 ทางเดินพายุคือเส้นจุดสีเหลือง 🏆 คือจุดที่แรงที่สุด</div>
+      <div class="src">ลมเฉลี่ย 1 นาที ตาม${recId === 'pat' ? ' NHC (ศูนย์เฮอริเคนสหรัฐฯ)' : ' JTWC'} · ข้อมูลจาก Wikipedia · เส้นทางโดยประมาณ เวลาในเกมเร่งให้เร็วขึ้นมาก · พายุวาดใหญ่กว่าจริง</div>`;
+    sayKit(); return;
+  }
   let now = '';
   const tipSay = mapTip && (MAP_SAY[mapTip] || (MAP_TIP_TXT[mapTip] && MAP_TIP_TXT[mapTip]()));
   if (tipSay) now = `<div class="res" data-say="${tipSay}">${tipSay}</div>`;
@@ -1047,7 +1135,7 @@ function setMode(m) {
   ctrls.innerHTML = '';
   if (m === 'bf') { resetBf(); buildBf(); renderBfCtrls(); renderBf(); speak(BF_LINES.intro); }
   else if (m === 'tor') { startTor(false); }
-  else if (m === 'map') { S = null; mapTip = ''; buildMap(); renderMapCtrls(); renderMap(); speak(MAP_SAY.intro); }
+  else if (m === 'map') { S = null; mapTip = ''; recId = ''; buildMap(); renderMapCtrls(); renderMap(); speak(MAP_SAY.intro); }
   else if (m === 'bottle') { resetBottle(); buildBottle(); renderBottleCtrls(); renderBottle(); speak(BOT_SAY.intro); }
   else if (m === 'use') { resetUse(); buildUse(); renderUseCtrls(); renderUse(); speak('ลมทำงานให้เราได้ ' + useLine()); }
 }
@@ -1245,6 +1333,8 @@ VoiceClips.lines(() => {
   T.step = 5; for (const q of TOR_Q) { T.ans = q[0]; renderTor(); grab(); }
   T.water = true; for (const s of [false, true]) { T.boatSafe = s; renderTor(); grab(); }
   for (const t of ['', 'land', 'eq', 'cold', 'ts', 'landfall', 'cool', 'end']) { mapTip = t; S = null; renderMap(); grab(); }
+  for (const k of Object.keys(REC)) { L.push(...Object.values(REC[k].say)); recId = k; mapTip = 'rec'; for (const e of Object.keys(REC[k].say)) { recEv = e; renderMap(); grab(); } }
+  recId = ''; mapTip = '';
   resetBottle(); for (const st of [0, 1, 2, 3, 4, 5]) { B.step = st; for (const sd of [false, true]) { B.said = sd; B.res = st === 5 ? { plain: 1 } : {}; renderBottle(); grab(); } }
   B.step = 5; B.res = { swirl: 1 }; renderBottle(); grab(); B.res = { swirl: 1, plain: 2 }; renderBottle(); grab();
   resetUse(); for (const sub of ['turbine', 'boat']) for (const sail of [true, false]) for (let w = 0; w < 4; w++) { U.sub = sub; U.sail = sail; U.w = w; renderUse(); grab(); }
