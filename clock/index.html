@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../audio-unlock.js"></script>
+<script src="../voice-clips.js"></script>
+<script src="voice/map.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>⏰ เวลา — คิดส์เล่น</title>
+<meta name="description" content="เกมนาฬิกาและเวลาสำหรับเด็กไทย หมุนเข็มนาฬิกา บอกเวลาแบบไทย (โมง ทุ่ม ตี) และ 24 นาฬิกา ตั้งเวลาตามโจทย์ เรียงกิจวัตรของวัน รู้สึกว่าวินาที นาที นานแค่ไหน และนาฬิกาแดด นาฬิกากะลา ฆ้องกับกลอง">
+<meta name="theme-color" content="#ff6b9d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="เวลา">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
+<style>
+<style>
+  :root {
+    --brand: #ff6b9d; --brand-dark: #e54b82;
+    --gold: #ffd93d; --ink: #2d3436;
+    --card: #ffffff; --card-border: #ffd6e4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Mitr', -apple-system, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background: linear-gradient(180deg, #b5e8ff 0%, #d9f3c9 60%, #7ed957 100%);
+    background-attachment: fixed;
+    user-select: none; -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '☁️ ☁️     ☁️';
+    position: fixed; top: 20px; left: 0; right: 0;
+    text-align: center; font-size: 42px;
+    opacity: 0.5; pointer-events: none;
+    letter-spacing: 80px;
+    animation: drift 40s linear infinite;
+    z-index: 0;
+  }
+  @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+
+  .home-btn {
+    position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--brand); box-shadow: 0 3px 0 var(--brand-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; text-decoration: none; color: var(--ink); z-index: 60;
+    transition: transform .12s;
+  }
+  .home-btn:active { transform: scale(0.92); }
+  .app {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  header { text-align: center; margin: 0 60px 8px; }
+  h1 {
+    font-family: 'Itim', cursive; font-weight: normal;
+    font-size: clamp(30px, 6.5vw, 50px); margin: 4px 0 0;
+    color: var(--brand-dark); text-shadow: 3px 3px 0 #fff;
+  }
+  .modes, .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .chip {
+    font-family: 'Mitr', sans-serif; font-size: 18px; font-weight: 600;
+    min-height: 64px; min-width: 64px; padding: 0 18px;
+    border-radius: 999px; border: 3px solid var(--card-border);
+    background: #fff; color: var(--ink); cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform .1s;
+  }
+  .chip:active { transform: translateY(2px) scale(0.96); }
+  .chip.on { background: var(--brand); border-color: var(--brand-dark); color: #fff; }
+  .row .chip.on { background: var(--gold); border-color: #e0b400; color: var(--ink); }
+  .chip.go { background: #5bc0eb; border-color: #2e86c1; color: #fff; font-size: 21px; padding: 0 26px; animation: nudge 1.6s ease-in-out infinite; }
+  .chip.ok { background: #7ed957; border-color: #4e9a2f; }
+  .chip.no { background: #ffd0d0; border-color: #e17055; }
+  @keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .chip:disabled { opacity: .5; animation: none; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  .main > * { min-width: 0; }
+  @media (min-width: 900px) and (orientation: landscape) { .main { grid-template-columns: minmax(0, 1fr) 360px; } }
+  .view { position: relative; background: #fffef9; border: 4px solid #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 6px 0 rgba(0,0,0,0.15); }
+  .view svg { display: block; width: 100%; height: auto; }
+  #scene { max-height: 68vh; touch-action: none; }
+  .hold {
+    font-family: 'Mitr', sans-serif; font-size: 22px; font-weight: 700; color: #fff;
+    min-width: 240px; min-height: 84px; padding: 0 26px; border-radius: 999px; cursor: pointer;
+    border: 4px solid #2e86c1; background: #5bc0eb; box-shadow: 0 6px 0 #2e86c1; touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .hold.on { transform: translateY(4px); box-shadow: 0 2px 0 #2e86c1; background: #8fd6f5; }
+
+  /* info panel — inline, never a popup */
+  .panel {
+    background: var(--card); color: var(--ink);
+    border: 4px solid var(--card-border); border-radius: 28px;
+    padding: 16px 16px 18px; box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+  }
+  .say {
+    margin-left: auto; flex-shrink: 0;
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 3px solid var(--card-border); background: #fff; font-size: 28px; cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+  }
+  .say:active { transform: translateY(2px); }
+  .say.on { background: var(--gold); border-color: #e0b400; }
+  .sayrow { display: flex; justify-content: flex-end; }
+  .sayrow .say { width: auto; padding: 0 18px; border-radius: 999px; font-family: inherit; font-size: 18px; font-weight: 600; color: var(--ink); }
+  .sayable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+  .sayable:active { transform: scale(0.97); }
+  .know li.sayable::after { content: ' 🔈'; font-size: 13px; opacity: .55; }
+  .reading { outline: 4px solid var(--gold); outline-offset: 2px; border-radius: 16px; background-color: #fff3b0 !important; }
+  .know { margin: 8px 0 0; padding: 0; list-style: none; }
+  .know li { background: #fff6d6; border-radius: 16px; padding: 8px 12px; margin-top: 8px; font-size: 16px; line-height: 1.4; }
+  .know li::before { content: '💡 '; }
+  .q-text { font-family: 'Itim', cursive; font-size: 30px; color: var(--brand-dark); text-align: center; margin: 6px 0; line-height: 1.2; }
+  .res { font-size: 18px; line-height: 1.45; margin-top: 10px; }
+  .res b { color: var(--brand-dark); }
+  .warn { background: #ffe1e1; border-radius: 16px; padding: 8px 12px; margin-top: 10px; font-size: 16px; line-height: 1.4; font-weight: 600; }
+  .src { font-size: 11px; color: #9aa3b5; margin-top: 10px; }
+  .scale { margin-top: 10px; border-radius: 16px; overflow: hidden; border: 3px solid #eef2f7; }
+  .scale div { display: flex; gap: 8px; padding: 6px 10px; font-size: 15px; line-height: 1.3; background: #f7f9fc; }
+  .scale div:nth-child(odd) { background: #eef3f9; }
+  .scale div b { min-width: 48px; color: #2e86c1; }
+  .scale div.cur { background: var(--gold) !important; font-weight: 600; }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 90; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  .tbig { font-family: 'Itim', cursive; font-size: 40px; color: var(--brand-dark); text-align: center; line-height: 1.15; cursor: pointer; margin: 4px 0; }
+  .tbig::after { content: ' 🔈'; font-size: 20px; opacity: .6; }
+  .tdig { text-align: center; font-size: 22px; font-weight: 600; color: #2e86c1; }
+  .okline { text-align: center; font-size: 24px; font-weight: 700; color: #4e9a2f; margin-top: 6px; }
+  .acts .chip { font-size: 17px; padding: 0 14px; }
+  .acts .chip span { font-size: 30px; margin-right: 6px; vertical-align: middle; }
+  .chip.wig { animation: wig .5s; }
+  @keyframes wig { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  .seg { cursor: pointer; }
+</style>
+</head>
+<body>
+<a class="home-btn" href="../" aria-label="กลับหน้าหลัก">🏠</a>
+
+<div class="app">
+  <header><h1>⏰ เวลา</h1></header>
+  <div class="modes" id="modes">
+    <button class="chip on" data-mode="turn">🕐 หมุนเข็ม</button>
+    <button class="chip" data-mode="quiz">🎯 ตั้งเวลา</button>
+    <button class="chip" data-mode="day">🌞 วันของหนู</button>
+    <button class="chip" data-mode="long">⏱️ นานแค่ไหน</button>
+    <button class="chip" data-mode="old">🏛️ นาฬิกาสมัยก่อน</button>
+  </div>
+  <div class="main">
+    <div>
+      <div class="view"><svg id="scene" viewBox="0 0 1000 640" aria-label="นาฬิกา"></svg></div>
+      <div id="ctrls"></div>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const scene = $('scene'), ctrls = $('ctrls'), panel = $('panel');
+let mode = 'turn';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (v, n) => ((v % n) + n) % n;
+function svgPt(ev) {
+  const pt = scene.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  return pt.matrixTransform(scene.getScreenCTM().inverse());
+}
+const knowList = (a) => `<ul class="know">${a.map((k) => `<li>${k}</li>`).join('')}</ul>`;
+function mix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+  t = clamp(t, 0, 1);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const T_LBL = (x, y, txt, size = 26, fill = '#fff', anchor = 'middle', font = 'Mitr') =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${font}" font-size="${size}" font-weight="700" fill="${fill}" stroke="#2d3436" stroke-width="${size / 5}" paint-order="stroke">${txt}</text>`;
+const EMO = (x, y, e, size = 60) => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${size}">${e}</text>`;
+function bindHold(el, fn) {
+  const on = (e) => { e.preventDefault(); ensureAudio(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('on'); buzz(10); fn(true); };
+  const off = () => { if (!el.classList.contains('on')) return; el.classList.remove('on'); fn(false); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function bindClicks(map) {
+  for (const b of ctrls.querySelectorAll('[data-a]')) b.addEventListener('click', () => { ensureAudio(); buzz(8); map[b.dataset.a] && map[b.dataset.a](b); });
+}
+
+// ============================================================================
+// THAI TIME WORDS — the Thai six-hour clock (Wikipedia "Thai six-hour clock",
+// RID dictionary 2542): ตี 1–5 · …โมงเช้า 6–11 · เที่ยง · บ่าย…โมง 13–15 ·
+// …โมงเย็น 16–18 (conversational) · …ทุ่ม 19–23 · เที่ยงคืน.
+// Speech is chained from short clips: hour word + minutes ("สิบห้านาที");
+// half past has its own clip ("บ่ายสองโมงครึ่ง").
+// ============================================================================
+const DIG = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+function thaiNum(n) {
+  if (n < 10) return DIG[n];
+  const t = Math.floor(n / 10), u = n % 10;
+  return (t === 1 ? 'สิบ' : t === 2 ? 'ยี่สิบ' : DIG[t] + 'สิบ') + (u === 0 ? '' : u === 1 ? 'เอ็ด' : DIG[u]);
+}
+const FULL = ['เที่ยงคืน', 'ตีหนึ่ง', 'ตีสอง', 'ตีสาม', 'ตีสี่', 'ตีห้า', 'หกโมงเช้า', 'เจ็ดโมงเช้า', 'แปดโมงเช้า', 'เก้าโมงเช้า', 'สิบโมงเช้า', 'สิบเอ็ดโมงเช้า',
+  'เที่ยงวัน', 'บ่ายโมง', 'บ่ายสองโมง', 'บ่ายสามโมง', 'สี่โมงเย็น', 'ห้าโมงเย็น', 'หกโมงเย็น', 'หนึ่งทุ่ม', 'สองทุ่ม', 'สามทุ่ม', 'สี่ทุ่ม', 'ห้าทุ่ม'];
+const HALF = ['เที่ยงคืนครึ่ง', 'ตีหนึ่งครึ่ง', 'ตีสองครึ่ง', 'ตีสามครึ่ง', 'ตีสี่ครึ่ง', 'ตีห้าครึ่ง', 'หกโมงครึ่ง', 'เจ็ดโมงครึ่ง', 'แปดโมงครึ่ง', 'เก้าโมงครึ่ง', 'สิบโมงครึ่ง', 'สิบเอ็ดโมงครึ่ง',
+  'เที่ยงครึ่ง', 'บ่ายโมงครึ่ง', 'บ่ายสองโมงครึ่ง', 'บ่ายสามโมงครึ่ง', 'สี่โมงครึ่ง', 'ห้าโมงครึ่ง', 'หกโมงเย็นครึ่ง', 'หนึ่งทุ่มครึ่ง', 'สองทุ่มครึ่ง', 'สามทุ่มครึ่ง', 'สี่ทุ่มครึ่ง', 'ห้าทุ่มครึ่ง'];
+const minSay = (m) => thaiNum(m) + 'นาที';
+const hourFormal = (h) => thaiNum(h) + 'นาฬิกา';
+let fmt = 'th';   // 'th' = Thai six-hour words (default every visit), 'f' = official 24-hour
+const hm = (tm) => { const t = wrap(Math.round(tm), 1440); return [Math.floor(t / 60), t % 60]; };
+const digital = (tm) => { const [h, m] = hm(tm); return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')} น.`; };
+function timeParts(tm, f = fmt) {
+  const [h, m] = hm(tm);
+  if (f === 'f') return m === 0 ? [hourFormal(h)] : [hourFormal(h), minSay(m)];
+  if (m === 0) return [FULL[h]];
+  if (m === 30) return [HALF[h]];
+  return [FULL[h], minSay(m)];
+}
+function timeText(tm, f = fmt) {
+  const [h, m] = hm(tm);
+  if (f === 'f') return `${h} นาฬิกา` + (m ? ` ${m} นาที` : '');
+  return m === 0 ? FULL[h] : m === 30 ? HALF[h] : `${FULL[h]} ${m} นาที`;
+}
+// which part of the Thai day a time is in (for the little label + timeline)
+const SEG = [
+  { id: 'ti', a: 60, b: 360, e: '🌙', n: 'ตี', c: '#3b3f8f', say: 'ตอนดึกหลังเที่ยงคืน ตั้งแต่ตีหนึ่งถึงตีห้า เรียกว่า ตี' },
+  { id: 'chao', a: 360, b: 720, e: '🌅', n: 'โมงเช้า', c: '#ffb347', say: 'ตอนเช้า ตั้งแต่หกโมงเช้าถึงสิบเอ็ดโมงเช้า เรียกว่า โมงเช้า' },
+  { id: 'bai', a: 780, b: 960, e: '🌤️', n: 'บ่าย', c: '#5bc0eb', say: 'ตอนบ่าย บ่ายโมง บ่ายสองโมง บ่ายสามโมง' },
+  { id: 'yen', a: 960, b: 1140, e: '🌇', n: 'เย็น', c: '#ff8a5c', say: 'ตอนเย็น สี่โมงเย็น ห้าโมงเย็น หกโมงเย็น' },
+  { id: 'thum', a: 1140, b: 1440, e: '🌃', n: 'ทุ่ม', c: '#283593', say: 'ตอนค่ำ ตั้งแต่หนึ่งทุ่มถึงห้าทุ่ม เรียกว่า ทุ่ม' },
+  { id: 'noon', a: 720, b: 780, e: '☀️', n: 'เที่ยง', c: '#ffd93d', say: 'สิบสองนาฬิกา กลางวัน เรียกว่า เที่ยงวัน' },
+  { id: 'mid', a: 0, b: 60, e: '🕛', n: 'เที่ยงคืน', c: '#1b2160', say: 'ศูนย์นาฬิกา กลางคืน เรียกว่า เที่ยงคืน วันใหม่เริ่มตอนนี้' },
+];
+const segOf = (tm) => { const t = wrap(tm, 1440); return SEG.find((s) => t >= s.a && t < s.b); };
+
+// ---- speech chains: sayChain(['บ่ายสองโมง', 'สิบห้านาที']) plays the clips one after another
+let chainTok = 0;
+async function sayChain(parts) {
+  stopReading(); const my = ++chainTok;
+  for (const p of parts) {
+    if (my !== chainTok) return;
+    await sayNow(p);
+  }
+}
+const speak = (t) => sayChain([t]);
+const speakTime = (tm, pre = [], post = []) => sayChain([...pre, ...timeParts(tm), ...post]);
+
+// ============================================================================
+// CLOCK FACE (shared). tm = minutes since midnight (float). Hands are linked
+// like real gears: the minute hand going round once moves the hour hand 1/12.
+// ============================================================================
+function handPath(cx, cy, deg, len, w, col, extra = '') {
+  const a = deg * Math.PI / 180, x = cx + Math.sin(a) * len, y = cy - Math.cos(a) * len;
+  const bx = cx - Math.sin(a) * len * 0.12, by = cy + Math.cos(a) * len * 0.12;
+  return `<line x1="${bx}" y1="${by}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+}
+function clockSVG(cx, cy, R, tm, o = {}) {
+  let s = `<circle cx="${cx}" cy="${cy + 8}" r="${R + 14}" fill="rgba(0,0,0,.15)"/><circle cx="${cx}" cy="${cy}" r="${R + 14}" fill="#ff6b9d" stroke="#e54b82" stroke-width="5"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="#fffef9"/>`;
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = R * (big ? 0.88 : 0.93);
+    s += `<line x1="${cx + Math.sin(a) * r1}" y1="${cy - Math.cos(a) * r1}" x2="${cx + Math.sin(a) * R * 0.98}" y2="${cy - Math.cos(a) * R * 0.98}" stroke="${big ? '#2d3436' : '#b2bec3'}" stroke-width="${big ? R * 0.022 : R * 0.01}"/>`;
+  }
+  if (o.minLabels) for (let i = 0; i < 12; i++) {
+    const a = i * 30 * Math.PI / 180, r = R * 0.81;
+    s += `<text x="${cx + Math.sin(a) * r}" y="${cy - Math.cos(a) * r}" text-anchor="middle" dominant-baseline="central" font-family="Mitr" font-size="${R * 0.065}" fill="#e54b82">${String(i * 5).padStart(2, '0')}</text>`;
+  }
+  for (let i = 1; i <= 12; i++) {
+    const a = i * 30 * Math.PI / 180, r = R * 0.66;
+    s += `<text x="${cx + Math.sin(a) * r}" y="${cy - Math.cos(a) * r}" text-anchor="middle" dominant-baseline="central" font-family="Itim" font-size="${R * 0.2}" fill="#2d3436">${i}</text>`;
+  }
+  const hA = wrap(tm, 720) / 720 * 360, mA = wrap(tm, 60) / 60 * 360;
+  if (o.ghost != null) {
+    const gh = wrap(o.ghost, 720) / 720 * 360, gm = wrap(o.ghost, 60) / 60 * 360;
+    if (o.ghostH) s += handPath(cx, cy, gh, R * 0.5, R * 0.09, '#2e86c1', 'opacity=".3" stroke-dasharray="2 14"');
+    if (o.ghostM) s += handPath(cx, cy, gm, R * 0.86, R * 0.055, '#e54b82', 'opacity=".3" stroke-dasharray="2 14"');
+  }
+  s += handPath(cx, cy, hA, R * 0.5, R * 0.09, o.grab === 'h' ? '#5dade2' : '#2e86c1');
+  s += handPath(cx, cy, mA, R * 0.86, R * 0.055, o.grab === 'm' ? '#ff8fb5' : '#e54b82');
+  if (o.sec != null) s += handPath(cx, cy, o.sec * 6, R * 0.9, R * 0.015, '#f39c12');
+  s += `<circle cx="${cx}" cy="${cy}" r="${R * 0.07}" fill="#2d3436"/><circle cx="${cx}" cy="${cy}" r="${R * 0.03}" fill="#ffd93d"/>`;
+  return s;
+}
+// drag a hand: grab whichever hand is angularly closer to the finger
+let CL = null;   // { cx, cy, R } of the draggable clock in the current mode
+let grab = null, grabA = 0, lastTick = 0;
+const angOf = (p) => wrap(Math.atan2(p.x - CL.cx, -(p.y - CL.cy)) * 180 / Math.PI, 360);
+const angDiff = (a, b) => { const d = wrap(a - b, 360); return d > 180 ? d - 360 : d; };
+function clockDown(e, tm) {
+  if (!CL) return false;
+  const p = svgPt(e), d = Math.hypot(p.x - CL.cx, p.y - CL.cy);
+  if (d > CL.R * 1.15) return false;
+  const a = angOf(p), hA = wrap(tm, 720) / 2, mA = wrap(tm, 60) * 6;
+  grab = Math.abs(angDiff(a, hA)) + (d > CL.R * 0.6 ? 25 : 0) < Math.abs(angDiff(a, mA)) ? 'h' : 'm';
+  grabA = a; lastTick = Math.floor(tm / 5);
+  try { scene.setPointerCapture(e.pointerId); } catch (_) {}
+  buzz(8);
+  return true;
+}
+function clockMove(e, tm) {
+  const a = angOf(svgPt(e)), d = angDiff(a, grabA); grabA = a;
+  tm = wrap(tm + (grab === 'm' ? d / 6 : d * 2), 1440);
+  const k = Math.floor(tm / 5);
+  if (k !== lastTick) { lastTick = k; tone(grab === 'm' ? 1800 : 1200, 0.025, 'square', 0.03); }
+  return tm;
+}
+
+// ---- the window: sky, sun / moon, house, what the child is doing now ----
+const ROUTINE = [
+  { t: 360, e: '⏰', n: 'ตื่นนอน' },
+  { t: 420, e: '🍳', n: 'กินข้าวเช้า' },
+  { t: 480, e: '🏫', n: 'เข้าแถวเคารพธงชาติ' },
+  { t: 720, e: '🍚', n: 'กินข้าวเที่ยง' },
+  { t: 960, e: '⚽', n: 'เล่นกับเพื่อน' },
+  { t: 1080, e: '🍲', n: 'กินข้าวเย็น' },
+  { t: 1140, e: '🛁', n: 'อาบน้ำ แปรงฟัน' },
+  { t: 1200, e: '😴', n: 'เข้านอน' },
+];
+function nowAct(tm) {
+  const t = wrap(tm, 1440);
+  let a = ROUTINE[ROUTINE.length - 1];
+  for (const r of ROUTINE) if (t >= r.t) a = r;
+  if ((a.n === 'เข้าแถวเคารพธงชาติ' && t >= 510) || (a.n === 'กินข้าวเที่ยง' && t >= 780)) return { e: '📚', n: 'เรียนหนังสือ' };
+  return a;
+}
+function skyCol(tm) {
+  const s = Math.sin(Math.PI * (wrap(tm, 1440) - 360) / 720);
+  if (s > 0.25) return '#7ec8f2';
+  if (s > 0) return mix('#ff9a5a', '#7ec8f2', s / 0.25);
+  if (s > -0.2) return mix('#1b2160', '#ff9a5a', (s + 0.2) / 0.2);
+  return '#1b2160';
+}
+let winId = 0;
+function windowSVG(x, y, w, h, tm, act = true) {
+  const id = 'w' + (winId++), t = wrap(tm, 1440), s = Math.sin(Math.PI * (t - 360) / 720);
+  let g = `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22"/></clipPath></defs><g clip-path="url(#${id})">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${skyCol(t)}"/>`;
+  if (s < 0.05) {
+    const op = clamp(-s * 4, 0, 1);
+    for (let i = 0; i < 14; i++) g += `<circle cx="${x + ((i * 97) % w)}" cy="${y + 12 + ((i * 53) % (h * 0.55))}" r="${i % 3 ? 2 : 3}" fill="#fff" opacity="${op}"/>`;
+  }
+  const arc = (p) => [x + 30 + p * (w - 60), y + h * 0.74 - Math.sin(Math.PI * p) * h * 0.58];
+  if (t >= 330 && t <= 1110) {
+    const [sx, sy] = arc((t - 360) / 720);
+    g += `<circle cx="${sx}" cy="${sy}" r="34" fill="#ffd93d" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="24" fill="#ffd93d" stroke="#f39c12" stroke-width="3"/>`;
+  }
+  if (t >= 1050 || t <= 390) {
+    const [mx, my] = arc(wrap(t - 1080, 1440) / 720);
+    g += `<circle cx="${mx}" cy="${my}" r="20" fill="#fdf6d8"/><circle cx="${mx + 9}" cy="${my - 5}" r="17" fill="${skyCol(t)}"/>`;
+  }
+  const gy = y + h * 0.76, dark = s < 0 ? clamp(-s * 3, 0, 0.75) : 0;
+  g += `<rect x="${x}" y="${gy}" width="${w}" height="${h - h * 0.76}" fill="${mix('#7ed957', '#1e3d1a', dark)}"/>`;
+  // house with a window that lights up after dark
+  const hx = x + w * 0.2, hw = Math.min(110, w * 0.3);
+  g += `<polygon points="${hx - 12},${gy - hw * 0.55} ${hx + hw / 2},${gy - hw * 1.05} ${hx + hw + 12},${gy - hw * 0.55}" fill="${mix('#e17055', '#5a2a20', dark)}"/>
+    <rect x="${hx}" y="${gy - hw * 0.56}" width="${hw}" height="${hw * 0.56}" fill="${mix('#fffef9', '#4a4f6a', dark)}"/>
+    <rect x="${hx + hw * 0.58}" y="${gy - hw * 0.42}" width="${hw * 0.26}" height="${hw * 0.22}" fill="${s < 0.05 ? '#ffe066' : '#9fd8f7'}" stroke="#2d3436" stroke-width="2"/>
+    <rect x="${hx + hw * 0.16}" y="${gy - hw * 0.34}" width="${hw * 0.22}" height="${hw * 0.34}" fill="#a0522d"/>`;
+  if (act) { const a = nowAct(t); g += `<circle cx="${x + w * 0.74}" cy="${gy - 8}" r="44" fill="#fff" opacity=".85"/>` + EMO(x + w * 0.74, gy - 8, a.e, 54); }
+  g += `</g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="none" stroke="#fff" stroke-width="8"/>`;
+  return g;
+}
+
+// ============================================================================
+// 🕐 TURN THE HANDS — live real time until the child grabs a hand
+// ============================================================================
+let tm = 0, live = true, turnSaid = '';
+const realNow = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+const TURN_KNOW = [
+  'เข็มสั้นสีน้ำเงินบอก<b>ชั่วโมง</b> เข็มยาวสีชมพูบอก<b>นาที</b>',
+  'เข็มยาวเดินครบ 1 รอบ = 60 นาที = 1 ชั่วโมง เข็มสั้นขยับไป 1 ตัวเลข',
+  'เข็มสั้นเดิน 2 รอบ = 1 วัน = 24 ชั่วโมง รอบแรกตอนกลางคืนถึงเที่ยง รอบที่สองตอนบ่ายถึงกลางคืน',
+  'คนไทยแบ่งวันเป็น 4 ช่วง ช่วงละ 6 ชั่วโมง เช้าเรียก โมงเช้า บ่ายถึงเย็นเรียก บ่าย…โมง ค่ำเรียก ทุ่ม หลังเที่ยงคืนเรียก ตี',
+  'ทางราชการใช้ 24 นาฬิกา เช่น บ่ายสองโมงครึ่ง เขียนว่า 14.30 น.',
+];
+function renderTurnCtrls() {
+  ctrls.innerHTML = `<div class="row"><button class="chip${live ? ' on' : ''}" data-a="now">📍 ตอนนี้</button>
+    <button class="chip" data-a="fmt">${fmt === 'th' ? '🇹🇭 แบบไทย' : '🕐 24 นาฬิกา'} ⇄</button></div>`;
+  bindClicks({ now: () => { live = true; tm = realNow(); renderTurnCtrls(); renderTurn(); speakTime(tm, ['ตอนนี้']); }, fmt: toggleFmt });
+}
+function toggleFmt() {
+  fmt = fmt === 'th' ? 'f' : 'th';
+  speak(fmt === 'th' ? 'บอกเวลาแบบไทย' : 'บอกเวลาแบบ 24 นาฬิกา');
+  setMode(mode, true);
+}
+function drawTurn() {
+  setVB(1000, 640); CL = { cx: 315, cy: 320, R: 268 };
+  const sec = live ? Math.floor((tm * 60) % 60) : null, sg = segOf(tm);
+  scene.innerHTML = clockSVG(CL.cx, CL.cy, CL.R, tm, { minLabels: true, sec, grab }) + windowSVG(630, 34, 340, 300, tm) +
+    `<rect x="630" y="356" width="340" height="120" rx="22" fill="#2d3436"/>
+     <text x="800" y="438" text-anchor="middle" font-family="Itim" font-size="76" fill="#7ed957">${digital(tm).replace(' น.', '')}<tspan font-size="34"> น.</tspan></text>` +
+    `<rect x="630" y="496" width="340" height="90" rx="45" fill="${sg.c}" stroke="#fff" stroke-width="5"/>` + T_LBL(800, 556, `${sg.e} ${sg.n}`, 40);
+}
+function renderTurn() {
+  drawTurn();
+  const txt = timeText(tm);
+  if (txt + live === turnSaid) return;
+  turnSaid = txt + live;
+  panel.innerHTML = `<div class="tbig" id="tbig">${live ? '📍 ' : ''}${txt}</div><div class="tdig">${digital(tm)}</div>` + knowList(TURN_KNOW) +
+    '<div class="src">ที่มา: การนับเวลาแบบไทย (ทุ่ม โมง ตี) — พจนานุกรมฉบับราชบัณฑิตยสถาน, Wikipedia "Thai six-hour clock"</div>';
+  $('tbig').addEventListener('click', () => { ensureAudio(); buzz(8); speakTime(tm); });
+  sayKit();
+}
+function turnDown(e) { if (clockDown(e, tm)) { live = false; renderTurnCtrls(); } }
+function turnMove(e) { if (grab) { tm = clockMove(e, tm); renderTurn(); } }
+function turnUp() { if (!grab) return; grab = null; tm = Math.round(tm); renderTurn(); speakTime(tm); }
+function placeTurn() {
+  if (live) { const n = realNow(); if (Math.floor(n * 60) !== Math.floor(tm * 60)) { tm = n; renderTurn(); } }
+}
+
+// ============================================================================
+// 🎯 SET THE TIME — ⭐ o'clock · ⭐⭐ quarter / half · ⭐⭐⭐ every 5 minutes
+// ============================================================================
+let Q = null, qLv = 1;
+const store = (() => { try { return JSON.parse(localStorage.getItem('timeGame') || '{}'); } catch (e) { return {}; } })();
+const save = () => { try { localStorage.setItem('timeGame', JSON.stringify(store)); } catch (e) {} };
+const QUIZ_SAY = { ask: 'ตั้งนาฬิกาให้เป็น', ok: 'ถูกต้อง เก่งมาก', long: 'เข็มยาวบอกนาที เข็มสั้นบอกชั่วโมง' };
+const LONG_AT = (n) => `เข็มยาวชี้ที่เลข${thaiNum(n)}`;
+const SHORT_AT = (n) => `เข็มสั้นชี้ที่เลข${thaiNum(n)}`;
+const SHORT_BTW = (n) => `เข็มสั้นอยู่ระหว่างเลข${thaiNum(n)}กับเลข${thaiNum(n % 12 + 1)}`;
+function newQuiz() {
+  let t;
+  do {
+    const h = Math.floor(Math.random() * 24);
+    const m = qLv === 1 ? 0 : qLv === 2 ? [0, 15, 30, 45][Math.floor(Math.random() * 4)] : Math.floor(Math.random() * 12) * 5;
+    t = h * 60 + m;
+  } while (Q && wrap(t, 720) === wrap(Q.target, 720));
+  // start somewhere else on the dial so the hands have to move
+  let st; do { st = Math.floor(Math.random() * 12) * 60; } while (Math.abs(angDiff(wrap(st, 720) / 2, wrap(t, 720) / 2)) < 40);
+  Q = { target: t, tm: st + (t >= 720 ? 720 : 0), done: false, hint: 0 };
+  renderQuizCtrls(); renderQuiz(); speakTime(t, [QUIZ_SAY.ask]);
+}
+function quizHintParts() {
+  const [h, m] = hm(Q.target), h12 = h % 12 || 12;
+  return [LONG_AT(m === 0 ? 12 : m / 5), m === 0 ? SHORT_AT(h12) : SHORT_BTW(h12)];
+}
+function renderQuizCtrls() {
+  ctrls.innerHTML = `<div class="row">${[1, 2, 3].map((l) => `<button class="chip${qLv === l ? ' on' : ''}" data-a="lv${l}">${'⭐'.repeat(l)}</button>`).join('')}
+    <button class="chip" data-a="hint">💡 ใบ้</button><button class="chip go" data-a="next">➡️ ข้อใหม่</button>
+    <button class="chip" data-a="fmt">${fmt === 'th' ? '🇹🇭 แบบไทย' : '🕐 24 นาฬิกา'} ⇄</button></div>`;
+  bindClicks({
+    lv1: () => { qLv = 1; newQuiz(); }, lv2: () => { qLv = 2; newQuiz(); }, lv3: () => { qLv = 3; newQuiz(); },
+    hint: () => { if (Q.done) return; Q.hint = 1; renderQuiz(); sayChain(quizHintParts()); },
+    next: newQuiz, fmt: toggleFmt,
+  });
+}
+function drawQuiz() {
+  setVB(1000, 640); CL = { cx: 315, cy: 320, R: 268 };
+  const t = Q.target, sg = segOf(t), [h, m] = hm(t);
+  const l1 = fmt === 'f' ? `${h} นาฬิกา` : (m === 30 ? HALF[h] : FULL[h]), l2 = fmt === 'f' ? (m ? `${m} นาที` : '') : (m === 0 || m === 30 ? '' : `${m} นาที`);
+  let s = clockSVG(CL.cx, CL.cy, CL.R, Q.tm, { minLabels: qLv > 1, grab, ghost: Q.hint ? t : null, ghostH: true, ghostM: true });
+  s += `<rect x="630" y="34" width="340" height="${qLv < 3 ? 440 : 330}" rx="26" fill="#fff" stroke="#ffd6e4" stroke-width="5"/>` +
+    `<text x="800" y="84" text-anchor="middle" font-family="Mitr" font-size="28" fill="#e54b82">ตั้งให้เป็น</text>` + EMO(800, 150, sg.e, 64) +
+    T_LBL(800, 250, l1, l1.length > 11 ? 40 : 48, '#2e86c1') + (l2 ? T_LBL(800, 310, l2, 44, '#e54b82') : '');
+  if (qLv < 3) s += `<rect x="670" y="355" width="260" height="96" rx="20" fill="#2d3436"/><text x="800" y="425" text-anchor="middle" font-family="Itim" font-size="64" fill="#7ed957">${digital(t).replace(' น.', '')}</text>`;
+  s += T_LBL(800, 560, `⭐ ${store.quiz || 0}`, 52, '#ffd93d');
+  if (Q.done) s += EMO(CL.cx, CL.cy - CL.R * 0.32, '✅', 80);
+  scene.innerHTML = s;
+}
+function renderQuiz() {
+  drawQuiz();
+  panel.innerHTML = `<div class="tbig" id="tbig">🎯 ${timeText(Q.target)}</div>` +
+    (Q.done ? `<div class="okline">✅ ถูกต้อง!</div>` : '') +
+    knowList([
+      'ลากเข็มยาวสีชมพู แล้วเข็มสั้นสีน้ำเงินจะเดินตามไปเอง เหมือนนาฬิกาจริง',
+      'ตรงชั่วโมง เข็มยาวชี้ที่เลข 12',
+      'ครึ่งชั่วโมง เข็มยาวชี้ที่เลข 6 เข็มสั้นอยู่ระหว่าง 2 ตัวเลข',
+      'เข็มยาวขยับ 1 ตัวเลข = 5 นาที',
+    ]);
+  $('tbig').addEventListener('click', () => { ensureAudio(); buzz(8); speakTime(Q.target, [QUIZ_SAY.ask]); });
+  sayKit();
+}
+function quizDown(e) { if (!Q.done) clockDown(e, Q.tm); }
+function quizMove(e) { if (grab) { Q.tm = clockMove(e, Q.tm); drawQuiz(); } }
+function quizUp() {
+  if (!grab) return; grab = null;
+  Q.tm = Math.round(Q.tm);
+  if (Math.abs(angDiff(wrap(Q.tm, 720) / 2, wrap(Q.target, 720) / 2)) <= 1.01 && Math.abs(angDiff(wrap(Q.tm, 60) * 6, wrap(Q.target, 60) * 6)) <= 12.1) {
+    Q.tm = Q.target; Q.done = true; store.quiz = (store.quiz || 0) + 1; save();
+    cheer(); celebrate(40); buzz([20, 40, 20]); renderQuiz(); speakTime(Q.target, [QUIZ_SAY.ok]);
+  } else drawQuiz();
+}
+
+// ============================================================================
+// 🌞 MY DAY — tap the day's activities in order; the clock spins forward
+// ============================================================================
+let D = null;
+const DAY_SAY = { intro: 'วันของหนู เริ่มจากตอนเช้า แตะสิ่งที่หนูทำก่อน', wrong: 'ยังก่อนนะ', before: 'ก่อนหน้านั้นหนูทำอะไรนะ', end: 'ครบทั้งวันแล้ว เก่งมาก' };
+const TL = { x0: 40, x1: 960, y: 430, h: 70 };
+const tlX = (t) => TL.x0 + (TL.x1 - TL.x0) * t / 1440;
+function resetDay() {
+  const order = ROUTINE.map((_, i) => i).sort(() => Math.random() - 0.5);
+  D = { next: 0, order, tm: 300, anim: null, wrong: -1 };
+}
+function renderDayCtrls() {
+  ctrls.innerHTML = `<div class="row acts">${D.order.map((i) => {
+    const r = ROUTINE[i], done = i < D.next;
+    return `<button class="chip act${done ? ' ok' : ''}" data-i="${i}" ${done ? 'disabled' : ''}><span>${r.e}</span>${r.n}</button>`;
+  }).join('')}</div><div class="row"><button class="chip" data-a="again">🔄 เริ่มวันใหม่</button>
+    <button class="chip" data-a="fmt">${fmt === 'th' ? '🇹🇭 แบบไทย' : '🕐 24 นาฬิกา'} ⇄</button></div>`;
+  for (const b of ctrls.querySelectorAll('[data-i]')) b.addEventListener('click', () => { ensureAudio(); buzz(8); dayTap(+b.dataset.i, b); });
+  bindClicks({ again: () => { resetDay(); renderDayCtrls(); renderDay(); speak(DAY_SAY.intro); }, fmt: toggleFmt });
+}
+function dayTap(i, btn) {
+  if (D.anim) return;
+  if (i !== D.next) {
+    boop(); btn.classList.remove('wig'); void btn.offsetWidth; btn.classList.add('wig');
+    const want = ROUTINE[D.next];
+    sayChain([DAY_SAY.wrong, DAY_SAY.before]); D.wrong = D.next; drawDay();
+    return;
+  }
+  const r = ROUTINE[i];
+  D.anim = { from: D.tm, to: r.t + (r.t < D.tm ? 1440 : 0), t0: performance.now(), dur: 1400 };
+  D.wrong = -1; D.next++; blip(660);
+  renderDayCtrls();
+  sayChain([...timeParts(r.t), r.n]);
+}
+function drawDay() {
+  setVB(1000, 640); CL = null;
+  let s = clockSVG(190, 200, 150, D.tm) + windowSVG(390, 30, 580, 340, D.tm);
+  // the Thai day strip
+  for (const g of SEG) s += `<rect class="seg" data-seg="${g.id}" x="${tlX(g.a)}" y="${TL.y}" width="${tlX(g.b) - tlX(g.a)}" height="${TL.h}" fill="${g.c}"/>`;
+  s += `<rect x="${TL.x0}" y="${TL.y}" width="${TL.x1 - TL.x0}" height="${TL.h}" rx="12" fill="none" stroke="#fff" stroke-width="5" pointer-events="none"/>`;
+  for (const g of SEG) {
+    const w = tlX(g.b) - tlX(g.a), cx = (tlX(g.a) + tlX(g.b)) / 2;
+    s += w > 70 ? T_LBL(cx, TL.y + 46, `${g.e} ${g.n}`, 24) : EMO(cx, TL.y + 36, g.e, 26);
+  }
+  for (let h = 0; h <= 24; h += 3) s += `<text x="${tlX(h * 60)}" y="${TL.y + TL.h + 30}" text-anchor="middle" font-family="Mitr" font-size="20" fill="#2d3436">${fmt === 'f' ? h + '.00' : (h === 24 ? '' : FULL[h])}</text>`;
+  for (let i = 0; i < D.next; i++) { const r = ROUTINE[i]; s += `<line x1="${tlX(r.t)}" y1="${TL.y - 8}" x2="${tlX(r.t)}" y2="${TL.y}" stroke="#2d3436" stroke-width="3"/>` + EMO(tlX(r.t), TL.y - 30, r.e, 34); }
+  const x = tlX(wrap(D.tm, 1440));
+  s += `<polygon points="${x - 12},${TL.y + TL.h + 2} ${x + 12},${TL.y + TL.h + 2} ${x},${TL.y + TL.h - 16}" fill="#e54b82" stroke="#fff" stroke-width="3"/>`;
+  s += `<rect x="40" y="570" width="920" height="60" rx="30" fill="#fff" opacity=".9"/>` + T_LBL(500, 612, `${digital(D.tm)} · ${timeText(D.tm)}`, 30, '#2d3436').replace('stroke="#2d3436"', 'stroke="#fff"');
+  if (D.wrong >= 0) s += EMO(tlX(ROUTINE[D.wrong].t), TL.y - 30, '❓', 34);
+  scene.innerHTML = s;
+  for (const el of scene.querySelectorAll('.seg')) el.addEventListener('click', () => { ensureAudio(); buzz(8); speak(SEG.find((g) => g.id === el.dataset.seg).say); });
+}
+function renderDay() {
+  drawDay();
+  const done = D.next >= ROUTINE.length;
+  panel.innerHTML = (done ? `<div class="res">🎉 ${DAY_SAY.end}</div>` : `<div class="q-text">${DAY_SAY.intro}</div>`) +
+    knowList([
+      'แตะแถบสีด้านล่าง ฟังว่าคนไทยเรียกเวลาแต่ละช่วงว่าอะไร',
+      'แปดโมงเช้า โรงเรียนเข้าแถวเคารพธงชาติ และหกโมงเย็นเปิดเพลงชาติอีกครั้ง',
+      'บ่ายสี่โมง เรียกว่า สี่โมงเย็น ก็ได้ ห้าโมงเย็นก็เช่นกัน',
+      'เที่ยงคืนเรียกว่า สองยาม ได้ด้วย',
+      'เด็ก 3–5 ขวบควรนอนวันละ 10–13 ชั่วโมง (รวมงีบกลางวัน) เด็ก 6–12 ขวบ 9–12 ชั่วโมง',
+      'เวลาของแต่ละบ้านไม่เหมือนกันนะ อันนี้เป็นแค่ตัวอย่าง',
+    ]) + '<div class="src">ที่มา: ชั่วโมงนอนเด็ก — American Academy of Sleep Medicine (2016)</div>';
+  sayKit();
+}
+function placeDay(now) {
+  if (!D.anim) return;
+  const k = clamp((now - D.anim.t0) / D.anim.dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  D.tm = wrap(D.anim.from + (D.anim.to - D.anim.from) * e, 1440);
+  if (k >= 1) {
+    D.tm = wrap(D.anim.to, 1440); D.anim = null;
+    if (D.next >= ROUTINE.length) { cheer(); celebrate(50); renderDay(); setTimeout(() => speak(DAY_SAY.end), 2200); return; }
+  }
+  drawDay();
+}
+
+// ============================================================================
+// ⏱️ HOW LONG — ① which takes longer? ② real-time sand timer
+// ============================================================================
+const DUR = [
+  { e: '👁️', n: 'กะพริบตา 1 ครั้ง', s: 0.3, t: 'ไม่ถึง 1 วินาที', say: 'กะพริบตา 1 ครั้ง ใช้เวลาไม่ถึง 1 วินาที' },
+  { e: '🧼', n: 'ล้างมือ', s: 20, t: 'ถูสบู่อย่างน้อย 20 วินาที', say: 'ล้างมือ ถูสบู่อย่างน้อย 20 วินาที' },
+  { e: '🪥', n: 'แปรงฟัน', s: 120, t: '2 นาที', say: 'แปรงฟัน ควรแปรงนาน 2 นาที' },
+  { e: '🥚', n: 'ต้มไข่ให้สุก', s: 600, t: 'ราว 10 นาที', say: 'ต้มไข่ให้สุกทั้งฟอง ใช้เวลาราว 10 นาที' },
+  { e: '⚽', n: 'ฟุตบอล 1 นัด', s: 5400, t: '90 นาที (ไม่นับพักครึ่ง)', say: 'ฟุตบอล 1 นัด เล่น 90 นาที ไม่นับพักครึ่ง' },
+  { e: '😴', n: 'เด็กนอนหลับ', s: 41400, t: '10–13 ชั่วโมงต่อวัน', say: 'เด็ก 3 ถึง 5 ขวบ ควรนอน 10 ถึง 13 ชั่วโมงต่อวัน' },
+  { e: '🌍', n: 'กลางวันกับกลางคืน 1 รอบ', s: 86400, t: '1 วัน = 24 ชั่วโมง', say: 'กลางวันกับกลางคืน 1 รอบ คือ 1 วัน 24 ชั่วโมง' },
+  { e: '🐣', n: 'ไข่ไก่ฟักเป็นลูกเจี๊ยบ', s: 21 * 86400, t: '21 วัน', say: 'ไข่ไก่ฟักเป็นลูกเจี๊ยบ ใช้เวลา 21 วัน' },
+  { e: '🎂', n: 'วันเกิดถึงวันเกิดรอบหน้า', s: 365 * 86400, t: '1 ปี = 365 วัน', say: 'จากวันเกิดถึงวันเกิดรอบหน้า 1 ปี คือ 365 วัน' },
+];
+const LONG_SAY = { ask: 'อะไรใช้เวลานานกว่ากัน', ok: 'ถูกแล้ว', no: 'อันนี้เร็วกว่านะ' };
+const TIMERS = [
+  { id: 'wash', e: '🧼', n: 'ล้างมือ 20 วินาที', T: 20, start: 'ถูสบู่ให้ทั่วมือ นับไปพร้อมกันนะ', end: 'ครบ 20 วินาทีแล้ว ล้างน้ำออกได้เลย' },
+  { id: 'min', e: '⏱️', n: '1 นาที', T: 60, start: 'หนึ่งนาที เริ่ม', half: 'ครึ่งทางแล้ว 30 วินาที', end: 'ครบ 1 นาทีแล้ว' },
+  { id: 'brush', e: '🪥', n: 'แปรงฟัน 2 นาที', T: 120, start: 'แปรงฟันบนข้างซ้าย', end: 'ครบ 2 นาทีแล้ว ฟันสะอาดเลย',
+    at: { 30: 'แปรงฟันบนข้างขวา', 60: 'แปรงฟันล่างข้างซ้าย', 90: 'แปรงฟันล่างข้างขวา' } },
+];
+let L = null;
+function newPair() {
+  let a, b;
+  do { a = Math.floor(Math.random() * DUR.length); b = Math.floor(Math.random() * DUR.length); } while (a === b || (L && L.pair && L.pair.includes(a) && L.pair.includes(b)));
+  L.pair = [a, b]; L.pick = -1;
+}
+function resetLong() { L = { sub: 'cmp', pair: null, pick: -1, tim: 0, run: false, t: 0, lastS: -1, score: 0 }; newPair(); }
+function renderLongCtrls() {
+  const sub = `<div class="row"><button class="chip${L.sub === 'cmp' ? ' on' : ''}" data-a="cmp">⚖️ อะไรนานกว่า</button><button class="chip${L.sub === 'tim' ? ' on' : ''}" data-a="tim">⏳ ลองจับเวลา</button></div>`;
+  const more = L.sub === 'cmp'
+    ? `<div class="row"><button class="chip go" data-a="next">➡️ คู่ใหม่</button></div>`
+    : `<div class="row">${TIMERS.map((t, i) => `<button class="chip${L.tim === i ? ' on' : ''}" data-a="t${i}">${t.e} ${t.n}</button>`).join('')}</div>
+       <div class="row"><button class="chip go" data-a="run">${L.run ? '⏹️ หยุด' : '▶️ เริ่ม'}</button></div>`;
+  ctrls.innerHTML = sub + more;
+  bindClicks({
+    cmp: () => { L.sub = 'cmp'; L.run = false; newPair(); renderLongCtrls(); renderLong(); speak(LONG_SAY.ask); },
+    tim: () => { L.sub = 'tim'; L.run = false; L.t = 0; renderLongCtrls(); renderLong(); },
+    next: () => { newPair(); renderLong(); speak(LONG_SAY.ask); },
+    t0: () => pickTimer(0), t1: () => pickTimer(1), t2: () => pickTimer(2),
+    run: () => {
+      L.run = !L.run;
+      if (L.run) { L.t = 0; L.lastS = 0; L.saidHalf = false; speak(TIMERS[L.tim].start); }
+      renderLongCtrls(); renderLong();
+    },
+  });
+}
+function pickTimer(i) { L.tim = i; L.run = false; L.t = 0; renderLongCtrls(); renderLong(); }
+function longTap(e) {
+  if (L.sub !== 'cmp' || L.pick >= 0) return;
+  const p = svgPt(e); if (p.y < 90 || p.y > 520) return;
+  const i = p.x < 500 ? 0 : 1, A = DUR[L.pair[0]], B = DUR[L.pair[1]];
+  const longer = A.s > B.s ? 0 : 1, lo = DUR[L.pair[longer]], sh = DUR[L.pair[1 - longer]];
+  L.pick = i;
+  if (i === longer) { cheer(); buzz([15, 30, 15]); L.score++; sayChain([LONG_SAY.ok, lo.say, sh.say]); }
+  else { boop(); sayChain([LONG_SAY.no, sh.say, lo.say]); }
+  renderLong();
+}
+function hourglass(cx, cy, k, run) {
+  // k = fraction of the time gone (0..1); sand drains from top to bottom
+  const W = 150, H = 200;
+  let s = `<rect x="${cx - W - 20}" y="${cy - H - 30}" width="${2 * W + 40}" height="26" rx="10" fill="#a0522d"/><rect x="${cx - W - 20}" y="${cy + H + 4}" width="${2 * W + 40}" height="26" rx="10" fill="#a0522d"/>`;
+  const top = 1 - k, ty = cy - H * top * 0.92;   // top sand surface
+  const tw = (y) => W * (cy - y) / H;            // half-width of the glass at height y (top bulb)
+  s += `<polygon points="${cx - tw(ty)},${ty} ${cx + tw(ty)},${ty} ${cx},${cy}" fill="#f4c542"/>`;
+  const bh = H * Math.sqrt(k) * 0.9, by = cy + H - bh;
+  s += `<polygon points="${cx - W * 0.98},${cy + H} ${cx + W * 0.98},${cy + H} ${cx + W * 0.98 * (1 - bh / H)},${by} ${cx - W * 0.98 * (1 - bh / H)},${by}" fill="#f4c542"/>`;
+  if (run && k < 1) s += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + H}" stroke="#f4c542" stroke-width="5" stroke-dasharray="6 6" stroke-dashoffset="${-(performance.now() / 30) % 12}"/>`;
+  s += `<path d="M${cx - W},${cy - H} L${cx + W},${cy - H} L${cx + 6},${cy} L${cx + W},${cy + H} L${cx - W},${cy + H} L${cx - 6},${cy} Z" fill="rgba(180,225,255,.25)" stroke="#5bc0eb" stroke-width="6" stroke-linejoin="round"/>`;
+  return s;
+}
+function drawLong() {
+  setVB(1000, 640); CL = null;
+  let s = '';
+  if (L.sub === 'cmp') {
+    const lg = DUR[L.pair[0]].s > DUR[L.pair[1]].s ? 0 : 1;
+    s += T_LBL(500, 64, '❓ อะไรใช้เวลานานกว่ากัน', 38, '#fff');
+    L.pair.forEach((di, i) => {
+      const d = DUR[di], x = i ? 520 : 40, ok = L.pick >= 0 && i === lg, bad = L.pick === i && i !== lg;
+      s += `<rect x="${x}" y="100" width="440" height="410" rx="30" fill="${ok ? '#d8f5c6' : bad ? '#ffe1e1' : '#fff'}" stroke="${ok ? '#4e9a2f' : '#ffd6e4'}" stroke-width="7"/>` +
+        EMO(x + 220, 230, d.e, 130) + T_LBL(x + 220, 380, d.n, d.n.length > 16 ? 26 : 32, '#2d3436').replace('stroke="#2d3436"', 'stroke="#fff"');
+      if (L.pick >= 0) s += T_LBL(x + 220, 450, `⏱️ ${d.t}`, d.t.length > 18 ? 22 : 28, ok ? '#4e9a2f' : '#e54b82').replace('stroke="#2d3436"', 'stroke="#fff"') + (ok ? EMO(x + 400, 140, '✅', 50) : '');
+    });
+    s += T_LBL(500, 590, `⭐ ${L.score}`, 46, '#ffd93d');
+  } else {
+    const T = TIMERS[L.tim], k = clamp(L.t / T.T, 0, 1), sec = Math.floor(L.t);
+    s += hourglass(330, 320, k, L.run) + EMO(760, 170, T.e, 110) +
+      `<rect x="600" y="270" width="320" height="150" rx="30" fill="#2d3436"/><text x="760" y="375" text-anchor="middle" font-family="Itim" font-size="96" fill="#7ed957">${Math.min(sec, T.T)}</text>` +
+      T_LBL(760, 470, `วินาที (จาก ${T.T})`, 30, '#2d3436').replace('stroke="#2d3436"', 'stroke="#fff"');
+    if (k >= 1) s += EMO(760, 560, '🎉', 70);
+  }
+  scene.innerHTML = s;
+}
+function renderLong() {
+  drawLong();
+  if (L.sub === 'cmp') {
+    const done = L.pick >= 0, A = DUR[L.pair[0]], B = DUR[L.pair[1]];
+    panel.innerHTML = `<div class="q-text">${LONG_SAY.ask}</div>` +
+      (done ? `<div class="res">${A.e} ${A.say}</div><div class="res">${B.e} ${B.say}</div>` : '<div class="res">แตะภาพที่คิดว่าใช้เวลานานกว่า</div>') +
+      knowList(['60 วินาที = 1 นาที', '60 นาที = 1 ชั่วโมง', '24 ชั่วโมง = 1 วัน', '7 วัน = 1 สัปดาห์ และ 365 วัน = 1 ปี']) +
+      '<div class="src">ที่มา: ล้างมือ 20 วินาที — CDC · แปรงฟัน 2 นาที — สมาคมทันตแพทย์อเมริกัน (ADA) · ชั่วโมงนอนเด็ก — AASM · ไข่ไก่ 21 วัน · ต้มไข่ราว 10 นาทีหลังน้ำเดือด</div>';
+  } else {
+    const T = TIMERS[L.tim];
+    panel.innerHTML = `<div class="q-text">${T.e} ${T.n}</div>` + knowList([
+      'นาฬิกาทราย: ทรายไหลผ่านรูเล็กๆ ตรงกลาง ใช้เวลาเท่าเดิมทุกครั้ง พอหมดก็พลิกใหม่',
+      'ล้างมือ ถูสบู่ให้ทั่วอย่างน้อย 20 วินาที ทั้งหลังมือ ซอกนิ้ว และใต้เล็บ',
+      'แปรงฟัน 2 นาที แบ่งปากเป็น 4 ส่วน ส่วนละ 30 วินาที',
+      'เวลาตรงนี้เป็นเวลาจริง ไม่ได้เร่ง',
+    ]) + '<div class="src">ที่มา: CDC (ล้างมือ) · ADA (แปรงฟัน 2 นาที)</div>';
+  }
+  sayKit();
+}
+function placeLong(dt) {
+  if (L.sub !== 'tim' || !L.run) return;
+  const T = TIMERS[L.tim];
+  L.t += dt;
+  const s = Math.floor(L.t);
+  if (s !== L.lastS && s > 0) {
+    L.lastS = s;
+    if (s >= T.T) { L.t = T.T; L.run = false; cheer(); celebrate(40); speak(T.end); renderLongCtrls(); drawLong(); return; }
+    tone(s % 10 === 0 ? 1320 : 990, 0.04, 'sine', 0.06);
+    if (T.id === 'wash') speak(thaiNum(s));
+    else if (T.at && T.at[s]) speak(T.at[s]);
+    else if (T.half && s === T.T / 2) speak(T.half);
+  }
+  drawLong();
+}
+
+// ============================================================================
+// 🏛️ OLD CLOCKS — ☀️ sundial · 🥥 coconut-shell water clock · 🥁 gong & drum
+// ============================================================================
+let O = null;
+const LAT = 14 * Math.PI / 180;   // central Thailand; the Sun is drawn on an equinox day (declination 0)
+function sunVec(H) {   // H = hour angle in degrees (−90 = 6 a.m., 0 = noon, +90 = 6 p.m.)
+  const h = H * Math.PI / 180;
+  return { e: -Math.sin(h), n: -Math.cos(h) * Math.sin(LAT), u: Math.cos(h) * Math.cos(LAT) };
+}
+const DIAL = { cx: 500, cy: 455, r: 290, sq: 0.5, g: 95 };
+// ground (east, north) → screen; we face south (the Sun's side), so east is on the left, north is toward us
+const gx = (e) => DIAL.cx - e, gy = (n) => DIAL.cy - n * DIAL.sq * -1;
+function shadowTip(H) {
+  const v = sunVec(H), u = Math.max(v.u, 0.08), k = DIAL.g / u;
+  let e = -v.e * k, n = -v.n * k; const L = Math.hypot(e, n);
+  if (L > DIAL.r * 1.25) { e *= DIAL.r * 1.25 / L; n *= DIAL.r * 1.25 / L; }
+  return [e, n];
+}
+const OLD_SAY = {
+  sun: 'ลากดวงอาทิตย์ ดูเงาของแท่งไม้ เงาชี้บอกเวลา',
+  noon: 'ตอนเที่ยง ดวงอาทิตย์อยู่สูงที่สุด เงาสั้นที่สุด',
+  night: 'กลางคืนไม่มีแดด นาฬิกาแดดใช้ไม่ได้',
+  coco: 'แตะวางกะลาลงในน้ำ',
+  sink: 'กะลาจมแล้ว ครบหนึ่งนาฬิกา',
+  gong: 'โมง', drum: 'ทุ่ม',
+  gongTxt: 'กลางวันตีฆ้องบอกเวลา เสียงดัง โมง',
+  drumTxt: 'กลางคืนตีกลองบอกเวลา เสียงดัง ทุ่ม',
+};
+function resetOld() { O = { sub: 'sun', H: -45, dragSun: false, coco: null, sunk: 0, hit: null, hitT: 0 }; }
+function renderOldCtrls() {
+  ctrls.innerHTML = `<div class="row"><button class="chip${O.sub === 'sun' ? ' on' : ''}" data-a="sun">☀️ นาฬิกาแดด</button>
+    <button class="chip${O.sub === 'coco' ? ' on' : ''}" data-a="coco">🥥 นาฬิกากะลา</button>
+    <button class="chip${O.sub === 'gong' ? ' on' : ''}" data-a="gong">🥁 ฆ้องกับกลอง</button></div>` +
+    (O.sub === 'coco' ? `<div class="row"><button class="chip go" data-a="drop">${O.coco ? '🫴 ตักกะลาขึ้นมาใหม่' : '🥥 วางกะลา'}</button></div>` : '');
+  bindClicks({
+    sun: () => { O.sub = 'sun'; renderOldCtrls(); renderOld(); speak(OLD_SAY.sun); },
+    coco: () => { O.sub = 'coco'; O.coco = null; renderOldCtrls(); renderOld(); speak(OLD_SAY.coco); },
+    gong: () => { O.sub = 'gong'; renderOldCtrls(); renderOld(); speak(OLD_SAY.gongTxt); },
+    drop: () => {
+      if (O.coco) { O.coco = null; splash(); } else { O.coco = { t: 0, sunk: false }; splash(); }
+      renderOldCtrls(); drawOld();
+    },
+  });
+}
+const sunXY = (H) => { const v = sunVec(H), alt = Math.asin(clamp(v.u, -1, 1)); return [500 + Math.sin(H * Math.PI / 180) * 420, 290 - alt / (Math.PI / 2) * 240]; };
+function drawSun() {
+  const t = 720 + O.H * 4, s0 = Math.sin(Math.PI * (t - 360) / 720);
+  let s = `<rect width="1000" height="640" fill="${skyCol(t)}"/>` + `<rect y="290" width="1000" height="350" fill="${mix('#7ed957', '#4e9a2f', 0.3)}"/>`;
+  // sky path of the Sun
+  let d = ''; for (let H = -90; H <= 90; H += 5) { const [x, y] = sunXY(H); d += (d ? 'L' : 'M') + x + ',' + y; }
+  s += `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 10" opacity=".7"/>`;
+  s += T_LBL(70, 282, 'ตะวันออก', 22) + T_LBL(930, 282, 'ตะวันตก', 22);
+  // the dial: a stone disc on the ground with hour marks where the shadow falls
+  s += `<ellipse cx="${DIAL.cx}" cy="${DIAL.cy + 10}" rx="${DIAL.r + 20}" ry="${(DIAL.r + 20) * DIAL.sq}" fill="#8a8a8a"/><ellipse cx="${DIAL.cx}" cy="${DIAL.cy}" rx="${DIAL.r + 20}" ry="${(DIAL.r + 20) * DIAL.sq}" fill="#e8e2d0" stroke="#b0a890" stroke-width="4"/>`;
+  for (let h = 7; h <= 17; h++) {
+    const [e, n] = shadowTip((h - 12) * 15), L = Math.hypot(e, n), k = DIAL.r * (h % 2 ? 0.94 : 0.74) / L, mx = gx(e * k), my = gy(n * k);
+    s += `<line x1="${DIAL.cx}" y1="${DIAL.cy}" x2="${mx}" y2="${my}" stroke="#c9bfa0" stroke-width="2"/>` +
+      `<text x="${mx}" y="${my + 8}" text-anchor="middle" font-family="Itim" font-size="${h === 12 ? 30 : 24}" fill="#2d3436">${h}</text>`;
+  }
+  // shadow + gnomon
+  if (O.H > -90 && O.H < 90) {
+    const [e, n] = shadowTip(O.H);
+    s += `<line x1="${DIAL.cx}" y1="${DIAL.cy}" x2="${gx(e)}" y2="${gy(n)}" stroke="rgba(0,0,0,.45)" stroke-width="14" stroke-linecap="round"/>`;
+  }
+  s += `<rect x="${DIAL.cx - 7}" y="${DIAL.cy - DIAL.g}" width="14" height="${DIAL.g}" rx="5" fill="#8b5a2b"/>`;
+  const [sx, sy] = sunXY(O.H);
+  s += `<circle cx="${sx}" cy="${sy}" r="58" fill="#ffd93d" opacity=".3"/><circle cx="${sx}" cy="${sy}" r="40" fill="#ffd93d" stroke="#f39c12" stroke-width="4"/>` + EMO(sx, sy, '👆', 34);
+  s += `<rect x="20" y="20" width="330" height="70" rx="35" fill="#fff" opacity=".92"/>` + `<text x="185" y="67" text-anchor="middle" font-family="Mitr" font-size="30" font-weight="700" fill="#2d3436">☀️ ราว${timeText(Math.round(t / 60) * 60, 'th')}</text>`;
+  return s;
+}
+function drawCoco() {
+  let s = `<rect width="1000" height="640" fill="#fff6e0"/>` +
+    `<path d="M150,250 L850,250 L800,600 L200,600 Z" fill="#8b5a2b"/><path d="M170,262 L830,262 L785,585 L215,585 Z" fill="#5bc0eb" opacity=".85"/>` +
+    `<rect x="150" y="238" width="700" height="24" rx="12" fill="#a0522d"/>`;
+  const wl = 262;   // water surface
+  if (O.coco) {
+    const c = O.coco, k = clamp(c.t / COCO_T, 0, 1);
+    // sinks lower as water fills it; once full it drops to the bottom
+    const sinkY = c.sunk ? clamp(wl + 40 + (c.t - COCO_T) * 160, wl + 40, 470) : wl - 40 + k * 46;
+    s += `<g transform="translate(500 ${sinkY})">
+      <path d="M-110,0 A110,95 0 0 0 110,0 Z" fill="#6d4c2f" stroke="#4a3220" stroke-width="5"/>
+      <clipPath id="cin"><path d="M-98,0 A98,85 0 0 0 98,0 Z"/></clipPath>
+      <rect x="-100" y="${85 - 85 * k}" width="200" height="${85 * k + 2}" fill="#5bc0eb" clip-path="url(#cin)"/>
+      <path d="M-98,0 A98,85 0 0 0 98,0" fill="none" stroke="#3b2a1a" stroke-width="3"/>
+      ${!c.sunk ? `<circle cx="0" cy="${85 - 85 * k - 6}" r="4" fill="#fff" opacity=".8"/><line x1="0" y1="96" x2="0" y2="${85 - 85 * k}" stroke="#fff" stroke-width="3" stroke-dasharray="4 6" stroke-dashoffset="${(performance.now() / 40) % 10}"/>` : ''}
+    </g>`;
+    s += `<path d="M170,${wl} L830,${wl} L785,585 L215,585 Z" fill="#5bc0eb" opacity=".35"/>`;
+    if (c.sunk) for (let i = 0; i < 6; i++) s += `<circle cx="${470 + i * 12}" cy="${wl + 20 + ((performance.now() / 8 + i * 40) % 200)}" r="${4 + (i % 3) * 2}" fill="#fff" opacity=".6"/>`;
+    s += `<rect x="610" y="40" width="340" height="80" rx="40" fill="#fff"/>` + `<text x="780" y="94" text-anchor="middle" font-family="Mitr" font-size="30" font-weight="700" fill="${c.sunk ? '#4e9a2f' : '#2e86c1'}">${c.sunk ? '✅ จมหนึ่ง' : `💧 น้ำเข้า ${Math.round(k * 100)}%`}</text>`;
+  } else s += EMO(500, 170, '🥥', 110) + T_LBL(500, 80, 'แตะ 🥥 วางกะลา', 34);
+  s += `<rect x="40" y="40" width="200" height="80" rx="40" fill="#fff"/>` + `<text x="140" y="94" text-anchor="middle" font-family="Mitr" font-size="30" font-weight="700" fill="#e54b82">จม ${O.sunk} ครั้ง</text>`;
+  s += T_LBL(500, 630, '⏩ เร่งเวลาให้ดู ของจริงช้ากว่านี้มาก', 22);
+  return s;
+}
+const COCO_T = 12;
+function drawGong() {
+  const sw = O.hit === 'gong' ? Math.sin((performance.now() - O.hitT) / 40) * Math.max(0, 1 - (performance.now() - O.hitT) / 900) * 6 : 0;
+  const dr = O.hit === 'drum' ? Math.max(0, 1 - (performance.now() - O.hitT) / 300) * 8 : 0;
+  let s = `<rect width="500" height="640" fill="#ffe9a8"/><rect x="500" width="500" height="640" fill="#1b2160"/>`;
+  for (let i = 0; i < 12; i++) s += `<circle cx="${520 + (i * 83) % 460}" cy="${30 + (i * 47) % 200}" r="2.5" fill="#fff"/>`;
+  s += EMO(80, 70, '☀️', 60) + `<circle cx="920" cy="80" r="32" fill="#fdf6d8"/><circle cx="934" cy="72" r="28" fill="#1b2160"/>`;
+  // gong on a wooden frame
+  s += `<rect x="90" y="150" width="20" height="380" fill="#8b5a2b"/><rect x="390" y="150" width="20" height="380" fill="#8b5a2b"/><rect x="70" y="140" width="360" height="26" rx="10" fill="#a0522d"/>
+    <line x1="250" y1="166" x2="250" y2="200" stroke="#5a3a1a" stroke-width="5"/>
+    <g transform="rotate(${sw} 250 200)"><circle cx="250" cy="320" r="120" fill="#d4a017" stroke="#a87b00" stroke-width="8"/>
+    <circle cx="250" cy="320" r="40" fill="#e8b923" stroke="#a87b00" stroke-width="6"/><circle cx="235" cy="305" r="14" fill="#fff3b0" opacity=".7"/></g>`;
+  // drum
+  s += `<g transform="translate(750 ${380 + dr})"><ellipse cx="0" cy="-110" rx="150" ry="45" fill="#f5e6c8" stroke="#8b4513" stroke-width="6"/>
+    <path d="M-150,-110 L-140,120 Q0,160 140,120 L150,-110 Q0,-65 -150,-110 Z" fill="#c0392b" stroke="#7b241c" stroke-width="6"/>
+    ${[-110, -55, 0, 55, 110].map((x) => `<line x1="${x}" y1="${-70 + Math.abs(x) * 0.25}" x2="${x * 0.93}" y2="${130 - Math.abs(x) * 0.15}" stroke="#f1c40f" stroke-width="4"/>`).join('')}
+  </g>`;
+  s += T_LBL(250, 590, '👆 ฆ้อง · กลางวัน', 30) + T_LBL(750, 590, '👆 กลอง · กลางคืน', 30);
+  if (O.hit && performance.now() - O.hitT < 1200) {
+    const g = O.hit === 'gong', a = 1 - (performance.now() - O.hitT) / 1200;
+    s += `<g opacity="${a}">${T_LBL(g ? 250 : 750, g ? 120 : 200, g ? 'โมง!' : 'ทุ่ม!', 90, g ? '#ffd93d' : '#ff9a5a', 'middle', 'Itim')}</g>`;
+  }
+  return s;
+}
+function drawOld() {
+  setVB(1000, 640); CL = null;
+  scene.innerHTML = O.sub === 'sun' ? drawSun() : O.sub === 'coco' ? drawCoco() : drawGong();
+}
+const OLD_KNOW = {
+  sun: ['เงาอยู่ฝั่งตรงข้ามกับดวงอาทิตย์เสมอ เช้าเงาชี้ไปทางตะวันตก เย็นเงาชี้ไปทางตะวันออก',
+    'ตอนเที่ยง ดวงอาทิตย์อยู่สูงที่สุด เงาสั้นที่สุด',
+    'เวลาจากนาฬิกาแดดเป็นเวลาของแสงแดดจริง อาจต่างจากนาฬิกาบ้านเราหลายนาที',
+    'กลางคืนหรือวันที่เมฆครึ้ม นาฬิกาแดดใช้ไม่ได้'],
+  coco: ['คนไทยสมัยก่อนเอากะลามะพร้าวมาเจาะรูเล็กๆ แล้วลอยในน้ำ น้ำค่อยๆ ซึมเข้า พอเต็มกะลาก็จม',
+    'กะลาจม 1 ครั้ง เรียกว่า จมหนึ่ง หรือ นาฬิกาหนึ่ง แล้วตักขึ้นมาลอยใหม่',
+    'นาฬิกาทรายก็คล้ายกัน ใช้ทรายไหลผ่านรูเล็กๆ แทนน้ำ'],
+  gong: ['สมัยก่อนไม่มีนาฬิกาทุกบ้าน กลางวันจึงตีฆ้องบอกเวลา เสียงดัง โมง เราจึงเรียกเวลากลางวันว่า โมง',
+    'กลางคืนตีกลอง เสียงดัง ตูม เราจึงเรียกว่า ทุ่ม',
+    'หลังเที่ยงคืน เรียกว่า ตี มาจากการตีเครื่องบอกเวลา',
+    'หกโมงเช้าเรียกว่า ย่ำรุ่ง หกโมงเย็นเรียกว่า ย่ำค่ำ เพราะตีถี่ๆ บอกว่ากลางวันหรือกลางคืนเริ่มแล้ว',
+    'การเรียกเวลาแบบนี้ประกาศใช้เป็นแบบเดียวกันในสมัยรัชกาลที่ 5'],
+};
+function renderOld() {
+  drawOld();
+  panel.innerHTML = `<div class="q-text">${O.sub === 'sun' ? '☀️ นาฬิกาแดด' : O.sub === 'coco' ? '🥥 นาฬิกากะลา' : '🥁 โมง ทุ่ม ตี มาจากไหน'}</div>` + knowList(OLD_KNOW[O.sub]) +
+    `<div class="src">${O.sub === 'sun' ? 'วาดเป็นวันที่กลางวันเท่ากลางคืน (มี.ค./ก.ย.) ที่ละติจูด 14° เหนือ' : O.sub === 'coco' ? 'ที่มา: ธรรมธารา "นาฬิกา (บาลีวันละคำ 159)" · Wikipedia ภาษาไทย "นาฬิกา"' : 'ที่มา: Wikipedia "Thai six-hour clock" (อ้างพจนานุกรมราชบัณฑิตยสถาน และราชกิจจานุเบกษา 2444)'}</div>`;
+  sayKit();
+}
+function oldDown(e) {
+  const p = svgPt(e);
+  if (O.sub === 'sun') { if (p.y < 320) { O.dragSun = true; try { scene.setPointerCapture(e.pointerId); } catch (_) {} oldMove(e); } }
+  else if (O.sub === 'gong') {
+    if (p.x < 500) { O.hit = 'gong'; O.hitT = performance.now(); gongSound(); buzz(30); speakLater(OLD_SAY.gong); }
+    else { O.hit = 'drum'; O.hitT = performance.now(); drumSound(); buzz(40); speakLater(OLD_SAY.drum); }
+  } else if (O.sub === 'coco' && !O.coco) { O.coco = { t: 0, sunk: false }; splash(); renderOldCtrls(); }
+}
+function oldMove(e) {
+  if (!O.dragSun) return;
+  const p = svgPt(e);
+  O.H = Math.asin(clamp((p.x - 500) / 420, -1, 1)) * 180 / Math.PI;
+  drawOld();
+}
+function oldUp() {
+  if (!O.dragSun) return; O.dragSun = false;
+  if (Math.abs(O.H) > 88) speak(OLD_SAY.night);
+  else if (Math.abs(O.H) < 4) speak(OLD_SAY.noon);
+  else speakTime(Math.round((720 + O.H * 4) / 60) * 60, ['ราว'], []);
+}
+let spTimer = 0;
+function speakLater(t) { clearTimeout(spTimer); spTimer = setTimeout(() => speak(t), 350); }
+function placeOld(dt) {
+  if (O.sub === 'coco' && O.coco) {
+    O.coco.t += dt;
+    if (!O.coco.sunk && O.coco.t >= COCO_T) { O.coco.sunk = true; O.sunk++; gongSound(); speak(OLD_SAY.sink); }
+    drawOld();
+  } else if (O.sub === 'gong' && O.hit && performance.now() - O.hitT < 1300) drawOld();
+}
+
+// ============================================================================
+// MODES
+// ============================================================================
+function setVB(w, h) { scene.setAttribute('viewBox', `0 0 ${w} ${h}`); }
+function setMode(m, keep) {
+  mode = m; stopReading(); grab = null; CL = null; turnSaid = '';
+  for (const b of document.querySelectorAll('#modes .chip')) b.classList.toggle('on', b.dataset.mode === m);
+  ctrls.innerHTML = '';
+  if (m === 'turn') { if (!keep) { live = true; tm = realNow(); } renderTurnCtrls(); renderTurn(); if (!keep) speakTime(tm, ['ตอนนี้']); }
+  else if (m === 'quiz') { if (keep && Q) { renderQuizCtrls(); renderQuiz(); } else { Q = null; newQuiz(); } }
+  else if (m === 'day') { if (!keep || !D) resetDay(); renderDayCtrls(); renderDay(); if (!keep) speak(DAY_SAY.intro); }
+  else if (m === 'long') { resetLong(); renderLongCtrls(); renderLong(); speak(LONG_SAY.ask); }
+  else if (m === 'old') { resetOld(); renderOldCtrls(); renderOld(); speak(OLD_SAY.sun); }
+}
+for (const b of document.querySelectorAll('#modes .chip')) b.addEventListener('click', () => { ensureAudio(); buzz(8); setMode(b.dataset.mode); });
+scene.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  if (mode === 'turn') turnDown(e); else if (mode === 'quiz') quizDown(e);
+  else if (mode === 'long') longTap(e); else if (mode === 'old') oldDown(e);
+});
+scene.addEventListener('pointermove', (e) => {
+  if (mode === 'turn') turnMove(e); else if (mode === 'quiz') quizMove(e); else if (mode === 'old') oldMove(e);
+});
+const endPtr = () => { if (mode === 'turn') turnUp(); else if (mode === 'quiz') quizUp(); else if (mode === 'old') oldUp(); };
+scene.addEventListener('pointerup', endPtr); scene.addEventListener('pointercancel', endPtr);
+
+let last = performance.now();
+function loop(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
+  if (document.hidden) return;
+  try {
+    if (mode === 'turn') placeTurn();
+    else if (mode === 'day') placeDay(now);
+    else if (mode === 'long') placeLong(dt);
+    else if (mode === 'old') placeOld(dt);
+  } catch (e) { console.error(e); }
+}
+function tick(now) { loop(now); requestAnimationFrame(tick); }
+function gongSound() {
+  if (!AC) return;
+  try {
+    const t = AC.currentTime;
+    for (const [f, v, d] of [[110, 0.22, 3.2], [228, 0.12, 2.4], [331, 0.07, 1.6], [512, 0.04, 1.0]]) {
+      const o = AC.createOscillator(), gn = AC.createGain();
+      o.frequency.setValueAtTime(f * 1.02, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.4);
+      o.connect(gn).connect(AC.destination);
+      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.start(t); o.stop(t + d + 0.05);
+    }
+  } catch (e) {}
+}
+function drumSound() {
+  if (!AC) return;
+  try {
+    const t = AC.currentTime, o = AC.createOscillator(), gn = AC.createGain();
+    o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.35);
+    o.connect(gn).connect(AC.destination);
+    gn.gain.setValueAtTime(0.5, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.start(t); o.stop(t + 0.65);
+  } catch (e) {}
+}
+function splash() { tone(500, 0.08, 'sine', 0.08); setTimeout(() => tone(320, 0.12, 'sine', 0.06), 60); }
+
+let AC = null;
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state !== 'running') { try { AC.resume(); } catch (e) {} }
+}
+function tone(f, d, type = 'sine', v = 0.12) {
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.value = f; o.connect(g).connect(AC.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.linearRampToValueAtTime(0, t + d);
+    o.start(t); o.stop(t + d + 0.02);
+  } catch (e) {}
+}
+const blip = (f) => tone(f, 0.12, 'sine', 0.1);
+const boop = () => tone(220, 0.22, 'triangle', 0.12);
+function cheer() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.15), i * 110)); }
+function crack() { tone(160, 0.12, 'square', 0.06); setTimeout(() => tone(90, 0.15, 'square', 0.05), 60); }
+function buzz(p) { if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+function pickVoice() {
+  try { return (speechSynthesis.getVoices() || []).find(v => (v.lang || '').toLowerCase().startsWith('th')) || null; } catch (e) { return null; }
+}
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+// Recorded clip first (voice/, made by tools/gen_voice.py), device TTS as fallback.
+function sayNow(text) {
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  ensureAudio();
+  return new Promise((res) => {
+    let fell = false;
+    const fb = (t) => { fell = true; deviceSpeak(t, res); };
+    if (!window.VoiceClips) { fb(text); return; }
+    VoiceClips.say(text, AC, fb).then((ok) => { if (!fell) res(ok); });
+  });
+}
+function deviceSpeak(text, done) {
+  let fin = false;
+  const end = () => { if (!fin) { fin = true; if (done) done(true); } };
+  if (!('speechSynthesis' in window)) { setTimeout(end, 0); return; }
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'th-TH'; u.rate = 0.9; u.pitch = 1.05;
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onend = end; u.onerror = end;
+    speechSynthesis.speak(u);
+  } catch (e) { end(); }
+  setTimeout(end, 1500 + text.length * 140);
+}
+
+// ---- 🔊 tap-to-hear on every info card (same as ฟ้าฝน) ----
+function sayable(t) {
+  return String(t)
+    .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}️‍]/gu, '')
+    .replace(/\s*\([^)]*[A-Za-z][^)]*\)/g, '').replace(/[A-Za-z][A-Za-z’' ]*[A-Za-z]/g, '')
+    .replace(/กม\.\/ชม\./g, 'กิโลเมตรต่อชั่วโมง').replace(/กม\./g, 'กิโลเมตร').replace(/ชม\./g, 'ชั่วโมง')
+    .replace(/พ\.ศ\./g, 'พุทธศักราช')
+    .replace(/°C/g, ' องศาเซลเซียส').replace(/°/g, ' องศา').replace(/%/g, ' เปอร์เซ็นต์')
+    .replace(/~/g, 'ประมาณ ')
+    .replace(/–/g, ' ถึง ').replace(/[—·:→()↺↻]/g, ' ').replace(/ฯ/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function plainText(el) {
+  const c = el.cloneNode(true);
+  for (const x of c.querySelectorAll('br')) x.replaceWith(' ');
+  for (const x of c.querySelectorAll('div')) x.append(' ');
+  return c.textContent;
+}
+const sayOf = (el) => el.dataset.say !== undefined ? el.dataset.say : sayable(plainText(el));
+let readTok = 0, readBtn = null;
+function clearReading() { for (const e of document.querySelectorAll('.reading')) e.classList.remove('reading'); }
+function stopReading() {
+  chainTok++;
+  if (readBtn) { readBtn.classList.remove('on'); readBtn = null; }
+  clearReading();
+  return ++readTok;
+}
+function hear(el) {
+  const my = stopReading();
+  el.classList.add('reading');
+  sayNow(sayOf(el)).then(() => { if (my === readTok) clearReading(); });
+}
+async function readAll(btn) {
+  if (readBtn === btn) {
+    stopReading(); if (window.VoiceClips) VoiceClips.stop();
+    try { speechSynthesis.cancel(); } catch (e) {}
+    return;
+  }
+  const my = stopReading(); readBtn = btn; btn.classList.add('on');
+  for (const el of panel.querySelectorAll('.sayable')) {
+    if (my !== readTok || !el.isConnected) return;
+    clearReading(); el.classList.add('reading');
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    await sayNow(sayOf(el));
+    if (my !== readTok) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (my === readTok) stopReading();
+}
+const SAY_SEL = '.q-text, .res, .warn, .know li, [data-sayme]';
+function sayKit() {
+  stopReading();
+  const items = [...panel.querySelectorAll(SAY_SEL)].filter((el) => sayOf(el));
+  for (const el of items) {
+    el.classList.add('sayable');
+    el.addEventListener('click', () => { ensureAudio(); buzz(8); hear(el); });
+  }
+  if (items.length < 2) return;
+  panel.insertAdjacentHTML('afterbegin', '<div class="sayrow"><button class="say">🔊 ฟังทั้งการ์ด</button></div>');
+  const btn = panel.querySelector('.sayrow .say');
+  btn.setAttribute('aria-label', 'ฟังทั้งการ์ด');
+  btn.addEventListener('click', () => { ensureAudio(); buzz(8); readAll(btn); });
+}
+function celebrate(n) {
+  const cols = ['#ff6b9d', '#ffd93d', '#7ed957', '#5bc0eb', '#9b59b6', '#ff914d'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    c.style.animationDelay = (Math.random() * 0.4) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3800);
+  }
+}
+
+// Block double-tap zoom on iOS
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTouchEnd < 300) e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+
+setMode('turn');
+requestAnimationFrame(tick);
+
+// Every line the game can say — `index.html?lines` prints them for tools/gen_voice.py.
+VoiceClips.lines(() => {
+  const L2 = [...FULL, ...HALF, 'ตอนนี้', 'ราว', 'บอกเวลาแบบไทย', 'บอกเวลาแบบ 24 นาฬิกา',
+    ...Object.values(QUIZ_SAY), ...Object.values(DAY_SAY), ...Object.values(LONG_SAY), ...Object.values(OLD_SAY)];
+  for (let h = 0; h < 24; h++) L2.push(hourFormal(h));
+  for (let m = 1; m < 60; m++) L2.push(minSay(m));
+  for (let n = 1; n <= 20; n++) L2.push(thaiNum(n));
+  for (let n = 1; n <= 12; n++) L2.push(LONG_AT(n), SHORT_AT(n), SHORT_BTW(n));
+  for (const r of ROUTINE) L2.push(r.n);
+  for (const g of SEG) L2.push(g.say);
+  for (const d of DUR) L2.push(d.say);
+  for (const t of TIMERS) { L2.push(t.start, t.end); if (t.half) L2.push(t.half); if (t.at) L2.push(...Object.values(t.at)); }
+  const grab2 = () => L2.push(...[...panel.querySelectorAll('.sayable')].map(sayOf));
+  for (const f of ['th', 'f']) {
+    fmt = f;
+    setMode('turn'); grab2(); setMode('quiz'); grab2(); Q.done = true; renderQuiz(); grab2();
+    setMode('day'); grab2(); D.next = ROUTINE.length; renderDay(); grab2();
+  }
+  fmt = 'th';
+  setMode('long'); grab2(); L.pick = 0; renderLong(); grab2();
+  for (let i = 0; i < DUR.length; i++) for (let j = 0; j < DUR.length; j++) if (i !== j) { L.pair = [i, j]; L.pick = 0; renderLong(); grab2(); }
+  L.sub = 'tim'; for (let i = 0; i < TIMERS.length; i++) { L.tim = i; renderLong(); grab2(); }
+  setMode('old'); for (const s of ['sun', 'coco', 'gong']) { O.sub = s; renderOld(); grab2(); }
+  setMode('turn');
+  return L2;
+});
+</script>
+<script>
+/* Auto-update: offer a "tap to update" pill when a new version is deployed
+   (never reload on its own while a child is playing). */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var sw = navigator.serviceWorker, reloading = false, shown = false;
+  if (sw.controller) {
+    sw.addEventListener('controllerchange', function () {
+      if (reloading) return; reloading = true; location.reload();
+    });
+  }
+  function offer(worker) {
+    if (shown || !worker || !sw.controller) return;
+    shown = true;
+    var st = document.createElement('style');
+    st.textContent = '@keyframes swUpIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translateX(-50%)}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.textContent = '✨ มีเวอร์ชันใหม่ · แตะอัปเดต';
+    b.setAttribute('style', 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));'
+      + 'transform:translateX(-50%);z-index:99999;font-family:inherit;font-size:16px;font-weight:600;'
+      + 'color:#fff;background:#ff6b9d;border:3px solid #e54b82;border-radius:999px;padding:11px 20px;'
+      + 'box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:swUpIn .3s ease;');
+    b.onclick = function () { b.disabled = true; b.textContent = '⏳ กำลังอัปเดต…'; worker.postMessage({ type: 'skipWaiting' }); };
+    document.body.appendChild(b);
+  }
+  function track(w) {
+    if (!w) return;
+    if (w.state === 'installed') { offer(w); return; }
+    w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+  }
+  function watch(reg) {
+    if (!reg) return;
+    if (reg.waiting) offer(reg.waiting);
+    track(reg.installing);
+    reg.addEventListener('updatefound', function () { track(reg.installing); });
+    function check() { reg.update().catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+    setInterval(check, 60000);
+  }
+  sw.getRegistration().then(watch).catch(function () {});
+})();
+</script>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c482e4c3c51640e49646e4d60f52d282"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

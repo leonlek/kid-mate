@@ -5,7 +5,7 @@
 //     responses are cached opportunistically so fonts (and anything else the
 //     user touches) survive the next offline visit.
 // Bump CACHE when shell files change so old caches are evicted on activate.
-const CACHE = 'kid-games-v154';
+const CACHE = 'kid-games-v155';
 // Voice clips (<game>/voice/<hash>.mp3) are named by content hash, so they never go
 // stale: they live in their own cache that a CACHE bump does NOT wipe. Otherwise every
 // deploy deletes them and an offline session falls back to the robotic device voice.
@@ -108,6 +108,9 @@ const SHELL = [
   './storm/',
   './storm/index.html',
   './storm/voice/map.js',
+  './clock/',
+  './clock/index.html',
+  './clock/voice/map.js',
   './astronaut/',
   './astronaut/index.html',
   './astronaut/voice/map.js',
