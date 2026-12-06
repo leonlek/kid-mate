@@ -684,6 +684,7 @@ const MAP_SAY = {
   landfall: 'ขึ้นฝั่งแล้ว พายุอ่อนกำลังลง เพราะไม่มีน้ำทะเลอุ่น แต่ยังทำให้ฝนตกหนักได้',
   cool: 'พายุเข้ามาในทะเลที่เย็นกว่า ไม่มีพลังงาน จึงอ่อนกำลังลง',
   end: 'พายุสลายไปแล้ว แตะทะเลเพื่อสร้างพายุลูกใหม่',
+  max: 'ลมแรง 345 กิโลเมตรต่อชั่วโมง แรงเท่าเฮอริเคนแพทริเซีย พายุที่แรงที่สุดในโลกเท่าที่เคยวัดได้',
 };
 const formSay = (b, n) => `เกิดพายุแล้ว ทะเลอุ่นตั้งแต่ 26.5 องศา ให้พลังงานกับพายุ ซีกโลก${n ? 'เหนือหมุนทวนเข็มนาฬิกา' : 'ใต้หมุนตามเข็มนาฬิกา'} ถ้าแรงถึง 118 กิโลเมตรต่อชั่วโมง แถบนี้เรียกว่า ${BASIN[b]}`;
 const strongSay = (b) => `กลายเป็น${BASIN[b]}แล้ว ลมแรงตั้งแต่ 118 กิโลเมตรต่อชั่วโมง เกิดตาพายุตรงกลาง`;
@@ -809,8 +810,9 @@ function placeMap(dt) {
   }
   const b = basin(S.lon, S.lat); land = isLand(S.lon, S.lat); warm = !land && b && isWarm(S.lon, S.lat);
   if (b) S.b = b;
-  if (land) S.v -= 32 * dt; else if (warm) S.v = Math.min(260, S.v + 15 * dt); else S.v -= 12 * dt;
+  if (land) S.v -= 32 * dt; else if (warm) S.v = Math.min(345, S.v + 22 * dt); else S.v -= 12 * dt;
   S.top = Math.max(S.top, S.v);
+  if (S.v >= 345 && !S.said.max) { S.said.max = 1; speak(MAP_SAY.max); mapTip = 'max'; cheer(); buzz([20, 40, 20]); renderMap(); }
   if (land && !S.land) { S.land = true; if (S.top >= 63) { speak(MAP_SAY.landfall); mapTip = 'landfall'; renderMap(); } }
   if (!land) S.land = false;
   if (!land && !warm && !S.cool && S.top >= 63) { S.cool = true; speak(MAP_SAY.cool); mapTip = 'cool'; renderMap(); }
@@ -1332,7 +1334,7 @@ VoiceClips.lines(() => {
   T.step = 4; T.touched = true; for (let e = -1; e < 6; e++) { T.ef = e; renderTor(); grab(); }
   T.step = 5; for (const q of TOR_Q) { T.ans = q[0]; renderTor(); grab(); }
   T.water = true; for (const s of [false, true]) { T.boatSafe = s; renderTor(); grab(); }
-  for (const t of ['', 'land', 'eq', 'cold', 'ts', 'landfall', 'cool', 'end']) { mapTip = t; S = null; renderMap(); grab(); }
+  for (const t of ['', 'land', 'eq', 'cold', 'ts', 'landfall', 'cool', 'end', 'max']) { mapTip = t; S = null; renderMap(); grab(); }
   for (const k of Object.keys(REC)) { L.push(...Object.values(REC[k].say)); recId = k; mapTip = 'rec'; for (const e of Object.keys(REC[k].say)) { recEv = e; renderMap(); grab(); } }
   recId = ''; mapTip = '';
   resetBottle(); for (const st of [0, 1, 2, 3, 4, 5]) { B.step = st; for (const sd of [false, true]) { B.said = sd; B.res = st === 5 ? { plain: 1 } : {}; renderBottle(); grab(); } }
