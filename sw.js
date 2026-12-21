@@ -5,7 +5,7 @@
 //     responses are cached opportunistically so fonts (and anything else the
 //     user touches) survive the next offline visit.
 // Bump CACHE when shell files change so old caches are evicted on activate.
-const CACHE = 'kid-games-v160';
+const CACHE = 'kid-games-v161';
 // Voice clips (<game>/voice/<hash>.mp3) are named by content hash, so they never go
 // stale: they live in their own cache that a CACHE bump does NOT wipe. Otherwise every
 // deploy deletes them and an offline session falls back to the robotic device voice.
@@ -218,6 +218,26 @@ const SHELL = [
   './flower-garden/index.html',
   './animal-piano/',
   './animal-piano/index.html',
+  './piano/',
+  './piano/index.html',
+  './piano/voice/map.js',
+  './piano/s/C2.mp3',
+  './piano/s/Ds2.mp3',
+  './piano/s/Fs2.mp3',
+  './piano/s/A2.mp3',
+  './piano/s/C3.mp3',
+  './piano/s/Ds3.mp3',
+  './piano/s/Fs3.mp3',
+  './piano/s/A3.mp3',
+  './piano/s/C4.mp3',
+  './piano/s/Ds4.mp3',
+  './piano/s/Fs4.mp3',
+  './piano/s/A4.mp3',
+  './piano/s/C5.mp3',
+  './piano/s/Ds5.mp3',
+  './piano/s/Fs5.mp3',
+  './piano/s/A5.mp3',
+  './piano/s/C6.mp3',
   './my-kitchen/',
   './my-kitchen/index.html',
   './push-box/',

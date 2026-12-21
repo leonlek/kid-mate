@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../audio-unlock.js"></script>
+<script src="../voice-clips.js"></script>
+<script src="voice/map.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎹 เปียโนของหนู — คิดส์เล่น</title>
+<meta name="description" content="เปียโนเสียงจริง มีโน้ตตกให้เล่นตาม อ่านโน้ตบรรทัดห้าเส้น และเพลงชาติไทย">
+<meta name="theme-color" content="#ff6b9d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="เปียโนของหนู">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
+<style>
+  :root { --brand: #ff6b9d; --brand-dark: #e54b82; --gold: #ffd93d; --ink: #2d3436; --card-border: #ffd6e4; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Mitr', -apple-system, sans-serif; color: var(--ink);
+    background: linear-gradient(#b5e8ff, #d9f3c9 70%, #7ed957); user-select: none; -webkit-user-select: none; touch-action: none; }
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .home-btn { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); width: 52px; height: 52px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--brand); box-shadow: 0 4px 0 var(--brand-dark); display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; z-index: 5; }
+  .bar { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 4px 8px 6px; flex: none; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar.top { padding-left: 68px; min-height: 62px; }
+  .chip { flex: none; min-height: 46px; padding: 4px 14px; border-radius: 999px; border: 3px solid var(--card-border); background: #fff; font: 600 16px 'Mitr', sans-serif; color: var(--ink);
+    box-shadow: 0 3px 0 rgba(0,0,0,.14); cursor: pointer; white-space: nowrap; }
+  .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.14); }
+  .chip.on { background: var(--brand); border-color: var(--brand-dark); color: #fff; }
+  .chip.sq { min-width: 50px; padding: 4px 8px; font-size: 20px; }
+  .gap { flex: 1 0 4px; }
+  .sub { flex: none; display: flex; flex-direction: column; min-width: 0; }
+  .stage { position: relative; flex: 1 1 0; min-height: 90px; margin: 0 8px; border: 3px solid #fff; border-radius: 18px 18px 0 0; overflow: hidden; background: #23273a; }
+  .stage.paper { background: #fffef9; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .info { position: absolute; left: 8px; right: 8px; top: 6px; display: flex; justify-content: center; pointer-events: none; }
+  .info span { background: rgba(255,255,255,.94); border-radius: 999px; padding: 3px 14px; font: 500 15px 'Mitr', sans-serif; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .info span:empty { display: none; }
+  .wood { flex: none; height: 14px; background: linear-gradient(#3a1f14, #1d0f09); border-bottom: 4px solid #a4232f; }
+  .kbd { position: relative; flex: none; height: clamp(150px, 38vh, 290px); background: #16110f; overflow: hidden; touch-action: none; }
+  .key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 8px; pointer-events: none; }
+  .key.w { bottom: 3px; background: linear-gradient(#e9e6dc, #fffdf6 12%, #fffdf6 88%, #e6e1d2); border: 1px solid #555; border-radius: 0 0 8px 8px; box-shadow: inset 0 -7px 0 #d5cfbd; font: 600 14px 'Mitr', sans-serif; color: #636e72; }
+  .key.b { height: 60%; background: linear-gradient(#000, #2b2b2e 70%, #111); border-radius: 0 0 5px 5px; z-index: 2; box-shadow: inset 0 -8px 0 #3d3d42, 0 4px 5px rgba(0,0,0,.45); }
+  .key.w.down { background: linear-gradient(#cfd9ea, #dfe9fb); box-shadow: inset 0 -3px 0 #b7c4dd; }
+  .key.b.down { background: #3b4a75; box-shadow: inset 0 -3px 0 #22305c; }
+  .key.w.hint { background: linear-gradient(#fff3b0, #ffd93d); box-shadow: inset 0 -7px 0 #e1b400; color: var(--ink); }
+  .key.b.hint { background: linear-gradient(#a07800, #ffd93d); }
+  .key.wrong { background: #ff9aa2 !important; }
+  .key .mid { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); margin-bottom: 3px; }
+  .nolabel .key span { visibility: hidden; }
+  .win { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(20,22,36,.72); z-index: 4; }
+  .win[hidden] { display: none; }
+  .win .stars { font-size: 46px; }
+  .win .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  @media (max-height: 480px) {
+    .bar.top { min-height: 54px; padding-bottom: 3px; }
+    .bar { padding-top: 3px; padding-bottom: 3px; }
+    .chip { min-height: 44px; font-size: 14px; padding: 2px 11px; }
+    .sub { flex-direction: row; }
+    .sub #songs { flex: 0 1 40%; min-width: 0; }
+    .sub #opts { flex: 1 1 0; min-width: 0; }
+    .stage { min-height: 70px; }
+    .kbd { height: 44vh; }
+    .wood { height: 9px; }
+    .win { flex-direction: row; gap: 14px; }
+    .win .stars { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<a class="home-btn" href="../" aria-label="กลับหน้าหลัก">🏠</a>
+<div class="app">
+  <div class="bar top" id="modes"></div>
+  <div class="sub"><div class="bar" id="songs"></div><div class="bar" id="opts"></div></div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="info"><span id="info"></span></div>
+    <div class="win" id="win" hidden></div>
+  </div>
+  <div class="wood"></div>
+  <div class="kbd" id="kbd"></div>
+</div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ============================================================================
+// Notes. MIDI numbers; C4 (middle C) = 60. Keyboard C3 … C6.
+// ============================================================================
+const LO = 48, HI = 84;
+const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midiOf = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + STEP[m[1]] + (m[2] ? 1 : 0); };
+const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
+const SOLFA = { 0: 'โด', 2: 'เร', 4: 'มี', 5: 'ฟา', 7: 'ซอล', 9: 'ลา', 11: 'ที' };
+const WHITES = []; for (let m = LO; m <= HI; m++) if (!isBlack(m)) WHITES.push(m);
+// position of a key centre in white-key units from the left end of the keyboard
+const keyX = (m) => isBlack(m) ? WHITES.indexOf(m - 1) + 1 : WHITES.indexOf(m) + 0.5;
+
+// ============================================================================
+// Songs: "NOTE:beats" (quarter note = 1 beat); "~" after a note = hold it into
+// the next one. "|" is a bar line. Chords: [bar-relative beat, name].
+// เพลงชาติ = the instrumental line of the official sheet published by the Office of
+// the Prime Minister (คณะกรรมการเอกลักษณ์ของชาติ), Wikimedia Commons, key of C.
+// ============================================================================
+const ANTHEM = {
+  id: 'anthem', chip: '🇹🇭 เพลงชาติ', name: 'เพลงชาติไทย', bpm: 98, pickup: 1.25,
+  score: `G3:.25 C4:.75 E4:.25 |
+    G4:1 G4:.75 G4:.25 A4:.75 G4:.25 F4:.75 A4:.25 |
+    G4:2 E4:1 E4:.75 F4:.25 |
+    E4:.75 D4:.25 D4:1~ D4:.75 D4:.25 D4:.75 E4:.25 |
+    D4:.75 C4:.25 C4:2 C4:.75 E4:.25 |
+    G4:1 G4:.75 G4:.25 A4:.75 G4:.25 F4:.75 A4:.25 |
+    G4:3 G4:.75 A4:.25 |
+    B4:.75 G4:.25 D5:1.75 D4:.25 A4:.75 B4:.25 |
+    A4:2 G4:1 G4:.75 A4:.25 |
+    G4:.5 F4:.5 D4:2 F4:.75 A4:.25 |
+    G4:.5 E4:.5 C4:2 C4:.75 E4:.25 |
+    D4:1 D4:.75 D4:.25 A4:1 B4:.75 A4:.25 |
+    G4:2~ G4:.75 C4:.25 C4:.75 E4:.25 |
+    G4:1 G4:.75 G4:.25 A4:.75 B4:.25 C5:.75 D5:.25 |
+    E5:2~ E5:.75 D5:.25 C5:.75 A4:.25 |
+    G4:.75 A4:.25 B4:.75 C5:.25 E5:.75 C5:.25 D5:.75 C5:.25 |
+    C5:2.5`,
+  // the 8 lines of the lyrics, and the note each one starts on: [bar, note number inside the bar]
+  lyrics: ['ประเทศไทยรวมเลือดเนื้อชาติเชื้อไทย', 'เป็นประชารัฐ ไผทของไทยทุกส่วน', 'อยู่ดำรงคงไว้ ได้ทั้งมวล', 'ด้วยไทยล้วนหมาย รักสามัคคี',
+    'ไทยนี้รักสงบ แต่ถึงรบไม่ขลาด', 'เอกราชจะไม่ให้ใครข่มขี่', 'สละเลือดทุกหยาดเป็นชาติพลี', 'เถลิงประเทศชาติไทยทวี มีชัย ชโย'],
+  starts: [[0, 0], [2, 1], [4, 3], [6, 1], [8, 2], [10, 3], [12, 1], [14, 2]],
+  // our own simple accompaniment, one list per full bar: [beat in the bar, chord]
+  barChords: [[[0, 'C'], [2, 'F']], [[0, 'C'], [2, 'C']], [[0, 'G7'], [2, 'G7']], [[0, 'G7'], [1, 'C']], [[0, 'C'], [2, 'F']], [[0, 'C'], [2, 'C']],
+    [[0, 'G'], [2, 'G'], [3, 'D7']], [[0, 'D7'], [2, 'G']], [[0, 'G7'], [2, 'Dm']], [[0, 'C'], [2, 'C']], [[0, 'G'], [2, 'D7']], [[0, 'G'], [2, 'G'], [3, 'C']],
+    [[0, 'C'], [2, 'F']], [[0, 'C'], [2, 'C']], [[0, 'C'], [1, 'G'], [2, 'C'], [3, 'G7']], [[0, 'C']]],
+};
+ANTHEM.chords = ANTHEM.barChords.flatMap((bar, k) => bar.map(([beat, name]) => [ANTHEM.pickup + 4 * k + beat, name]));
+const SONGS = [
+  ANTHEM,
+  { id: 'star', chip: '⭐ ดาวน้อย', name: 'ดาวน้อย', bpm: 90, pickup: 0,
+    score: `C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2 |
+      G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 |
+      C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2`,
+    chords: [[0, 'C'], [4, 'F'], [6, 'C'], [8, 'F'], [10, 'C'], [12, 'G7'], [14, 'C'], [16, 'C'], [18, 'F'], [20, 'C'], [22, 'G'], [24, 'C'], [26, 'F'], [28, 'C'], [30, 'G'], [32, 'C'], [36, 'F'], [38, 'C'], [40, 'F'], [42, 'C'], [44, 'G7'], [46, 'C']] },
+  { id: 'lamb', chip: '🐑 ลูกแกะ', name: 'แมรี่มีลูกแกะ', bpm: 100, pickup: 0,
+    score: `E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 D4:2 | E4:1 G4:1 G4:2 |
+      E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:1 E4:1 | D4:1 D4:1 E4:1 D4:1 | C4:4`,
+    chords: [[0, 'C'], [8, 'G7'], [12, 'C'], [16, 'C'], [24, 'G7'], [28, 'C']] },
+  { id: 'joy', chip: '😊 เพลงแห่งความสุข', name: 'เพลงแห่งความสุข ของเบโธเฟน', bpm: 96, pickup: 0,
+    score: `E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1 | C4:1 C4:1 D4:1 E4:1 | E4:1.5 D4:.5 D4:2 |
+      E4:1 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1 | C4:1 C4:1 D4:1 E4:1 | D4:1.5 C4:.5 C4:2`,
+    chords: [[0, 'C'], [4, 'G'], [8, 'C'], [12, 'G'], [16, 'C'], [20, 'G'], [24, 'C'], [28, 'G'], [30, 'C']] },
+  { id: 'birthday', chip: '🎂 วันเกิด', name: 'สุขสันต์วันเกิด', bpm: 100, pickup: 1,
+    score: `G4:.75 G4:.25 | A4:1 G4:1 C5:1 | B4:2 G4:.75 G4:.25 | A4:1 G4:1 D5:1 | C5:2 G4:.75 G4:.25 |
+      G5:1 E5:1 C5:1 | B4:1 A4:1 F5:.75 F5:.25 | E5:1 C5:1 D5:1 | C5:3`,
+    chords: [[1, 'C'], [4, 'G7'], [7, 'G7'], [10, 'C'], [13, 'C'], [16, 'F'], [19, 'C'], [21, 'G7'], [22, 'C']] },
+];
+const CHORD = { C: ['C3', 'E3', 'G3', 'C4'], F: ['F2', 'F3', 'A3', 'C4'], G: ['G2', 'D3', 'G3', 'B3'], G7: ['G2', 'D3', 'F3', 'B3'], D7: ['D2', 'D3', 'F#3', 'C4'], Dm: ['D2', 'D3', 'F3', 'A3'] };
+const NAMES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+// Parse a score into notes {m, at, len, bar, tied} and bar lines (in beats).
+function parse(song) {
+  const notes = [], bars = [];
+  let t = 0, tie = null;
+  song.score.split('|').forEach((bar, bi) => {
+    if (bi) bars.push(t);
+    let k = 0;
+    for (const tok of bar.trim().split(/\s+/)) {
+      const [n, l] = tok.replace('~', '').split(':'), m = midiOf(n), len = +l;
+      const note = { m, at: t, len, bar: bi, k: k++, hold: len, tied: false };
+      if (tie && tie.m === m) { tie.hold += len; note.tied = true; }
+      tie = tok.endsWith('~') ? (note.tied ? tie : note) : null;
+      notes.push(note); t += len;
+    }
+  });
+  return { notes, bars, end: t };
+}
+
+// ============================================================================
+// Sound — recorded Yamaha C5 (Salamander Grand Piano, CC BY, Alexander Holm),
+// one sample every three semitones, pitched to the neighbours.
+// ============================================================================
+const SAMPLES = ['C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
+const sampleMidi = (s) => midiOf(s.replace('s', '#'));
+let AC = null, master = null;
+const BUF = {};
+function ensureAudio() {
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.ratio.value = 4;
+    master = AC.createGain(); master.gain.value = 0.9;
+    master.connect(comp); comp.connect(AC.destination);
+    for (const s of SAMPLES) {
+      fetch('s/' + s + '.mp3').then((r) => r.arrayBuffer())
+        .then((a) => new Promise((ok, no) => AC.decodeAudioData(a, ok, no)))
+        .then((b) => { BUF[sampleMidi(s)] = b; }).catch(() => {});
+    }
+  }
+  if (AC.state !== 'running') AC.resume().catch(() => {});
+  return AC;
+}
+// Start a note now (or at AC time `when`). Returns a function that lets it go.
+function startNote(m, vel = 0.8, when = 0) {
+  if (!ensureAudio()) return () => {};
+  const t = Math.max(when, AC.currentTime);
+  const g = AC.createGain(); g.connect(master);
+  let src, root = null;
+  for (const k in BUF) if (root === null || Math.abs(k - m) < Math.abs(root - m)) root = +k;
+  if (root !== null && Math.abs(root - m) <= 4) {
+    src = AC.createBufferSource(); src.buffer = BUF[root]; src.playbackRate.value = Math.pow(2, (m - root) / 12);
+    g.gain.value = vel;
+  } else {                       // samples still loading: a soft stand-in tone
+    src = AC.createOscillator(); src.type = 'triangle'; src.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+    g.gain.setValueAtTime(vel * 0.35, t); g.gain.setTargetAtTime(0, t + 0.05, 0.5);
+  }
+  src.connect(g); src.start(t);
+  let done = false;
+  return (at = 0) => {
+    if (done) return; done = true;
+    const r = Math.max(at, AC.currentTime);
+    g.gain.setTargetAtTime(0, r, 0.09);
+    try { src.stop(r + 0.8); } catch (e) {}
+  };
+}
+
+// ============================================================================
+// Voice. Silent while the national anthem is being played.
+// ============================================================================
+const SAY = {
+  free: 'กดคีย์เปียโนเล่นได้ตามใจเลย',
+  listen: 'ฟังเปียโนเล่นก่อน แล้วดูว่ากดคีย์ไหน',
+  follow: 'กดคีย์สีเหลือง ตามโน้ตที่ตกลงมา ค่อยๆ กดได้ ไม่ต้องรีบ',
+  read: 'ลองอ่านโน้ตบนเส้นห้าเส้น แล้วกดคีย์ตามนั้น',
+  star3: 'เก่งมาก ได้สามดาวเลย',
+  star2: 'ดีมาก ได้สองดาว',
+  star1: 'เล่นจบแล้ว เก่งมาก ลองอีกรอบนะ',
+  anthem: 'เพลงชาติไทย เวลาได้ยินเพลงชาติ ให้ยืนตรง',
+};
+let playingAnthem = false;
+function say(text) {
+  if (playingAnthem) return;
+  VoiceClips.say(text, ensureAudio(), (t) => {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'th-TH'; u.rate = 0.95; speechSynthesis.speak(u);
+  });
+}
+function hush() { VoiceClips.say('', ensureAudio(), () => {}); if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+// ============================================================================
+// Keyboard
+// ============================================================================
+const kbd = $('kbd'), keyEls = {};
+let showLabels = true, sustain = false;
+let view = 7, viewTo = 7, shown = 13, W = 60;   // left edge & number of visible white keys
+for (let m = LO; m <= HI; m++) {
+  const el = document.createElement('div');
+  el.className = 'key ' + (isBlack(m) ? 'b' : 'w');
+  if (!isBlack(m)) el.innerHTML = (m === 60 ? '<i class="mid"></i>' : '') + '<span>' + SOLFA[m % 12] + '</span>';
+  keyEls[m] = el; kbd.appendChild(el);
+}
+function layoutKeys() {
+  W = kbd.clientWidth / shown;
+  for (let m = LO; m <= HI; m++) {
+    const el = keyEls[m], w = isBlack(m) ? W * 0.62 : W;
+    el.style.width = w + 'px';
+    el.style.left = ((keyX(m) - view) * W - w / 2) + 'px';
+  }
+}
+function setShown() {
+  shown = clamp(Math.round(kbd.clientWidth / 62), 8, 15);
+  viewTo = view = clamp(shown >= 13 ? WHITES.indexOf(55) - (shown - 13) / 2 : WHITES.indexOf(60), 0, WHITES.length - shown);
+  layoutKeys();
+}
+function keyAt(x, y) {
+  const r = kbd.getBoundingClientRect(), u = (x - r.left) / W + view;
+  if (y - r.top < r.height * 0.6) {
+    for (let m = LO; m <= HI; m++) if (isBlack(m) && Math.abs(keyX(m) - u) < 0.31) return m;
+  }
+  return WHITES[clamp(Math.floor(u), 0, WHITES.length - 1)];
+}
+
+const fingers = new Map();   // pointerId → midi
+const sounding = {};         // midi → release fn (finger or pedal holds it)
+function press(m) {
+  if (sounding[m]) sounding[m]();
+  keyEls[m].classList.add('down');
+  if (navigator.vibrate) navigator.vibrate(8);
+  if (!guided(m)) { sounding[m] = startNote(m, 0.85); if (mode === 'free') freeNote(m); }
+}
+function lift(m) {
+  if ([...fingers.values()].includes(m)) return;
+  keyEls[m].classList.remove('down');
+  if (!sustain && sounding[m]) { sounding[m](); delete sounding[m]; }
+}
+kbd.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  try { kbd.setPointerCapture(e.pointerId); } catch (_) {}
+  const m = keyAt(e.clientX, e.clientY); fingers.set(e.pointerId, m); press(m);
+});
+kbd.addEventListener('pointermove', (e) => {
+  if (!fingers.has(e.pointerId) || mode !== 'free') return;     // glide only in free play
+  const m = keyAt(e.clientX, e.clientY), old = fingers.get(e.pointerId);
+  if (m !== old) { fingers.set(e.pointerId, m); lift(old); press(m); }
+});
+const endFinger = (e) => { const m = fingers.get(e.pointerId); if (m === undefined) return; fingers.delete(e.pointerId); lift(m); };
+kbd.addEventListener('pointerup', endFinger);
+kbd.addEventListener('pointercancel', endFinger);
+
+// ============================================================================
+// State
+// ============================================================================
+let mode = 'free', song = ANTHEM, part = -1;      // part −1 = whole song
+let speed = 0.8, chordsOn = true;
+let run = null;       // the song being played: {notes, bars, chords, start, end, pos, i, wrong, …}
+let recent = [];      // free mode: last notes for the staff
+
+const store = (() => { try { return JSON.parse(localStorage.getItem('pianoStars') || '{}'); } catch (e) { return {}; } })();
+const starKey = () => song.id + (part >= 0 ? ':' + part : '');
+
+function partRange() {
+  const P = parse(song);
+  if (song.id !== 'anthem' || part < 0) return { P, a: 0, b: P.notes.length };
+  const idx = (s) => P.notes.findIndex((n) => n.bar === s[0] && n.k === s[1]);
+  return { P, a: idx(ANTHEM.starts[part]), b: part < 7 ? idx(ANTHEM.starts[part + 1]) : P.notes.length };
+}
+function newRun() {
+  const { P, a, b } = partRange();
+  const notes = P.notes.slice(a, b);
+  const start = notes[0].at, end = notes[notes.length - 1].at + notes[notes.length - 1].len;
+  return { notes, bars: P.bars, start, end, pos: start - 2, i: 0, wrong: 0, playing: mode !== 'listen', done: false,
+    chords: song.chords.filter((c) => c[0] >= start && c[0] < end), ci: 0, idle: 0, off: [] };
+}
+function stopSong() {
+  if (run) run.off.forEach((f) => f());
+  run = null; playingAnthem = false;
+  for (const m in sounding) { sounding[m](); delete sounding[m]; }
+  Object.values(keyEls).forEach((el) => el.classList.remove('hint', 'down'));
+  $('win').hidden = true;
+}
+const beatSec = () => 60 / (song.bpm * speed);
+
+// ----- follow / read: the child plays the melody, the song waits -----
+function skipTied() { while (run.i < run.notes.length && run.notes[run.i].tied) run.i++; }
+function guided(m) {
+  if (!run || run.done || (mode !== 'follow' && mode !== 'read')) return false;
+  skipTied();
+  const n = run.notes[run.i];
+  if (!n) return false;
+  if (m !== n.m) {
+    run.wrong++; keyEls[m].classList.add('wrong'); setTimeout(() => keyEls[m].classList.remove('wrong'), 220);
+    sounding[m] = startNote(m, 0.45);
+    return true;
+  }
+  if (song.id === 'anthem' && !playingAnthem) { hush(); playingAnthem = true; }
+  // the note rings for its written length even after a short tap
+  const off = startNote(m, 0.9);
+  off(AC ? AC.currentTime + Math.max(0.35, n.hold * beatSec()) : 0);
+  run.off.push(off);
+  keyEls[m].classList.remove('hint');
+  run.pos = Math.max(run.pos, n.at);
+  run.i++; run.idle = 0; skipTied();
+  playChords(n.at + 0.01);
+  if (run.i >= run.notes.length) finish();
+  return true;
+}
+function playChords(upTo) {
+  while (run.ci < run.chords.length && run.chords[run.ci][0] <= upTo) {
+    const [at, name] = run.chords[run.ci++];
+    if (!chordsOn) continue;
+    const next = run.chords[run.ci] ? run.chords[run.ci][0] : run.end;
+    for (const n of CHORD[name]) {
+      const m = 12 * (+n.slice(-1) + 1) + NAMES[n[0]] + (n[1] === '#' ? 1 : 0);
+      const off = startNote(m, 0.22);
+      off(AC ? AC.currentTime + (Math.min(next, run.end) - at) * beatSec() : 0);
+      run.off.push(off);
+    }
+  }
+}
+function finish() {
+  run.done = true;
+  if (mode === 'listen') { run.playing = false; run.finishAt = performance.now() + 1200; return; }
+  const stars = run.wrong <= 1 ? 3 : run.wrong <= 5 ? 2 : 1;
+  store[starKey()] = Math.max(store[starKey()] || 0, stars);
+  try { localStorage.setItem('pianoStars', JSON.stringify(store)); } catch (e) {}
+  run.finishAt = performance.now() + 1800;
+  run.stars = stars;
+}
+function showWin(stars) {
+  playingAnthem = false;
+  const nextPart = song.id === 'anthem' && part >= 0 && part < 7;
+  $('win').innerHTML = `<div class="stars">${'⭐'.repeat(stars)}</div><div class="row">
+    <button class="chip" data-w="again">🔁 อีกรอบ</button>${nextPart ? '<button class="chip on" data-w="next">▶️ ท่อนต่อไป</button>' : ''}</div>`;
+  $('win').hidden = false;
+  $('win').querySelectorAll('button').forEach((b) => b.onclick = () => { if (b.dataset.w === 'next') part++; startSong(); renderBars(); });
+  say(SAY['star' + stars]);
+  renderBars();
+}
+function startSong() {
+  stopSong();
+  if (mode === 'free') return;
+  run = newRun();
+  updateInfo();
+}
+function updateInfo() {
+  let t = '';
+  if (mode !== 'free') t = song.id === 'anthem' ? (part >= 0 ? `ท่อน ${part + 1} · ${ANTHEM.lyrics[part]}` : '') : song.name;
+  $('info').textContent = t;
+}
+// the lyric line now being played (whole anthem)
+function liveLyric() {
+  if (!run || song.id !== 'anthem' || part >= 0) return;
+  const P = liveLyric.P || (liveLyric.P = parse(ANTHEM));
+  const at = ANTHEM.starts.map((s) => P.notes.find((n) => n.bar === s[0] && n.k === s[1]).at);
+  let k = 0; while (k < 7 && run.pos >= at[k + 1] - 0.01) k++;
+  if ($('info').textContent !== ANTHEM.lyrics[k]) $('info').textContent = ANTHEM.lyrics[k];
+}
+
+// ============================================================================
+// Bars of buttons
+// ============================================================================
+const MODES = [['free', '🎹 เล่นอิสระ'], ['listen', '👂 ฟังก่อน'], ['follow', '✨ เล่นตามไฟ'], ['read', '🎼 อ่านโน้ต']];
+function chips(el, list) {
+  const keep = el.scrollLeft;
+  el.innerHTML = '';
+  for (const [label, on, fn, cls, aria] of list) {
+    if (label === null) { const s = document.createElement('span'); s.className = 'gap'; el.appendChild(s); continue; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (on ? ' on' : '') + (cls ? ' ' + cls : ''); b.textContent = label;
+    if (aria) b.setAttribute('aria-label', aria);
+    b.onclick = () => { ensureAudio(); fn(); renderBars(); };
+    el.appendChild(b);
+  }
+  el.scrollLeft = keep;
+}
+function setMode(m) {
+  stopSong(); mode = m; recent = [];
+  $('stage').classList.toggle('paper', m === 'free' || m === 'read');
+  updateInfo();
+  say(SAY[m]);
+  if (m !== 'free') { run = newRun(); if (m === 'listen') run.playing = false; }
+}
+function shift(d) { viewTo = clamp(Math.round(viewTo) + d, 0, WHITES.length - shown); }
+function renderBars() {
+  chips($('modes'), MODES.map(([id, label]) => [label, mode === id, () => setMode(id)]));
+  $('songs').style.display = mode === 'free' ? 'none' : '';
+  chips($('songs'), SONGS.map((s) => [s.chip + (store[s.id] ? ' ' + '★'.repeat(store[s.id]) : ''), song === s, () => {
+    song = s; part = s.id === 'anthem' ? part : -1; startSong(); updateInfo();
+    if (mode !== 'free') say(s.id === 'anthem' ? SAY.anthem : s.name);
+  }]));
+  const o = [];
+  if (mode === 'listen') o.push([run && run.playing ? '⏹️ หยุด' : '▶️ เล่นเพลง', !!(run && run.playing), () => {
+    if (run && run.playing) { startSong(); return; }
+    startSong(); run.playing = true; run.pos = run.start - 1;
+    if (song.id === 'anthem') { hush(); playingAnthem = true; }
+  }]);
+  if (mode === 'follow' || mode === 'read') o.push(['⏮️ เริ่มใหม่', false, startSong]);
+  if (mode !== 'free' && song.id === 'anthem') {
+    o.push(['ทั้งเพลง' + (store.anthem ? ' ' + '★'.repeat(store.anthem) : ''), part < 0, () => { part = -1; startSong(); }]);
+    for (let k = 0; k < 8; k++) o.push([(k + 1) + (store['anthem:' + k] ? '⭐' : ''), part === k, () => { part = k; startSong(); }, 'sq', 'ท่อน ' + (k + 1)]);
+  }
+  if (mode === 'listen' || mode === 'follow') for (const [v, l] of [[0.6, '🐢 ช้า'], [0.8, '🚶 กลาง'], [1, '🐇 จริง']]) o.push([l, speed === v, () => { speed = v; if (mode === 'listen') startSong(); }]);
+  if (mode !== 'free') o.push(['🎶 คอร์ด', chordsOn, () => { chordsOn = !chordsOn; }]);
+  o.push(['🔤 โด เร มี', showLabels, () => { showLabels = !showLabels; kbd.classList.toggle('nolabel', !showLabels); }]);
+  if (mode === 'free') o.push(['🦶 คันเหยียบ', sustain, () => {
+    sustain = !sustain;
+    if (!sustain) { const held = new Set(fingers.values()); for (const m in sounding) if (!held.has(+m)) { sounding[m](); delete sounding[m]; } }
+  }]);
+  o.push([null]);
+  o.push(['◀', false, () => shift(-3), 'sq', 'เลื่อนคีย์ไปเสียงต่ำ']);
+  o.push(['▶', false, () => shift(3), 'sq', 'เลื่อนคีย์ไปเสียงสูง']);
+  chips($('opts'), o);
+}
+
+// ============================================================================
+// Stage canvas
+// ============================================================================
+const cv = $('cv'), cx = cv.getContext('2d');
+let cw = 0, ch = 0, dpr = 1;
+function sizeCanvas() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = cv.getBoundingClientRect();
+  if (r.width === cw && r.height === ch && cv.width === Math.round(cw * dpr)) return;
+  cw = r.width; ch = r.height; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+}
+const HUE = { 0: '#ff6b9d', 2: '#ff9f43', 4: '#ffd93d', 5: '#7ed957', 7: '#48dbfb', 9: '#74a9ff', 11: '#c39bff' };
+
+function drawFall() {
+  cx.fillStyle = '#23273a'; cx.fillRect(0, 0, cw, ch);
+  cx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i <= WHITES.length; i++) if (i < WHITES.length && WHITES[i] % 12 === 0) cx.fillRect((i - view) * W, 0, 2, ch);
+  if (!run) return;
+  const hit = ch - 6, ppb = Math.max(34, ch / 4.2);   // pixels per beat
+  cx.fillStyle = 'rgba(255,255,255,.28)';
+  for (const b of run.bars) { const y = hit - (b - run.pos) * ppb; if (y > 0 && y < hit) cx.fillRect(0, y, cw, 1); }
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  run.notes.forEach((n, i) => {
+    if (n.tied) return;
+    if ((mode === 'follow') && i < run.i) return;
+    const bottom = hit - (n.at - run.pos) * ppb, h = Math.max(18, n.hold * ppb - 4), top = bottom - h;
+    if (bottom < 0 || top > ch) return;
+    const w = (isBlack(n.m) ? 0.62 : 0.86) * W, x = (keyX(n.m) - view) * W - w / 2;
+    cx.fillStyle = HUE[n.m % 12] || '#fff';
+    cx.beginPath(); roundRect(x, top, w, h, 8); cx.fill();
+    cx.lineWidth = 2; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.stroke();
+    if (showLabels && h >= 20) { cx.fillStyle = '#23273a'; cx.font = '600 ' + Math.min(16, w * 0.42) + 'px Mitr, sans-serif'; cx.fillText(SOLFA[n.m % 12] || '♯', x + w / 2, bottom - 5); }
+  });
+  cx.fillStyle = '#fff'; cx.globalAlpha = 0.8; cx.fillRect(0, hit, cw, 3); cx.globalAlpha = 1;
+}
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r);
+  cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath();
+}
+
+// ----- staff (treble clef) -----
+// diatonic step counted from middle C: C4=0, D4=1 … ; the bottom line (E4) is step 2.
+const diat = (m) => (Math.floor(m / 12) - 5) * 7 + { 0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5, 11: 6 }[m % 12];
+function staffGeom() {
+  const gap = clamp(Math.min(ch / 11, cw / 34), 8, 22);                        // space between lines
+  const bottom = ch / 2 + gap * 2.4;
+  return { gap, bottom, y: (m) => bottom - (diat(m) - 2) * gap / 2 };
+}
+function drawClef(x, G) {
+  const u = G.gap, gy = G.bottom - u;                       // the clef curls round the G line
+  cx.strokeStyle = '#2d3436'; cx.lineWidth = Math.max(2, u * 0.16); cx.lineCap = 'round';
+  cx.beginPath();
+  cx.moveTo(x + u * 1.25, gy);
+  cx.bezierCurveTo(x + u * 1.3, gy - u * 0.8, x + u * 0.2, gy - u * 0.9, x + u * 0.2, gy + u * 0.1);
+  cx.bezierCurveTo(x + u * 0.2, gy + u * 1.2, x + u * 2.2, gy + u * 1.3, x + u * 2.2, gy);
+  cx.bezierCurveTo(x + u * 2.2, gy - u * 1.3, x + u * 0.1, gy - u * 1.4, x + u * 0.1, gy - u * 2.2);
+  cx.bezierCurveTo(x + u * 0.1, gy - u * 3.3, x + u * 1.6, gy - u * 4.5, x + u * 1.6, gy - u * 3.6);
+  cx.bezierCurveTo(x + u * 1.6, gy - u * 2.8, x + u * 0.9, gy - u * 2.4, x + u * 1.0, gy - u * 1.4);
+  cx.lineTo(x + u * 1.5, gy + u * 1.8);
+  cx.bezierCurveTo(x + u * 1.6, gy + u * 2.5, x + u * 0.6, gy + u * 2.6, x + u * 0.6, gy + u * 2.0);
+  cx.stroke();
+  cx.fillStyle = '#2d3436'; cx.beginPath(); cx.arc(x + u * 0.85, gy + u * 2.0, u * 0.28, 0, 7); cx.fill();
+}
+function drawStaffLines(G) {
+  cx.fillStyle = '#fffef9'; cx.fillRect(0, 0, cw, ch);
+  cx.fillStyle = '#95a5a6';
+  for (let i = 0; i < 5; i++) cx.fillRect(4, G.bottom - i * G.gap, cw - 8, 1.4);
+  drawClef(10, G);
+}
+function drawNote(x, n, G, colour) {
+  const u = G.gap, y = G.y(n.m), len = n.len;
+  cx.strokeStyle = colour; cx.fillStyle = colour; cx.lineWidth = Math.max(1.5, u * 0.12);
+  const d = diat(n.m);
+  for (let s = 0; s >= d; s -= 2) cx.fillRect(x - u, G.bottom - (s - 2) * u / 2, u * 2, 1.4);        // ledger lines below
+  for (let s = 12; s <= d; s += 2) cx.fillRect(x - u, G.bottom - (s - 2) * u / 2, u * 2, 1.4);       // and above
+  if (isBlack(n.m)) { cx.font = '600 ' + u * 1.6 + 'px serif'; cx.textAlign = 'right'; cx.fillText('♯', x - u * 0.8, y + u * 0.5); }
+  const open = len >= 2;
+  cx.beginPath(); cx.ellipse(x, y, u * 0.62, u * 0.45, -0.35, 0, 7);
+  if (open) { cx.lineWidth = Math.max(2, u * 0.2); cx.stroke(); } else cx.fill();
+  const dots = [0.75, 1.5, 3].includes(len) ? 1 : len === 1.75 ? 2 : 0;
+  for (let i = 0; i < dots; i++) { cx.beginPath(); cx.arc(x + u * (1.05 + i * 0.5), d % 2 === 0 ? y - u * 0.3 : y, u * 0.15, 0, 7); cx.fill(); }
+  if (len >= 4) return;
+  const up = d < 6, sx = up ? x + u * 0.56 : x - u * 0.56, sy = up ? y - u * 3.2 : y + u * 3.2;
+  cx.lineWidth = Math.max(1.5, u * 0.13);
+  cx.beginPath(); cx.moveTo(sx, y); cx.lineTo(sx, sy); cx.stroke();
+  const flags = len < 0.5 ? 2 : len < 1 ? 1 : 0;
+  for (let i = 0; i < flags; i++) {
+    const fy = sy + (up ? 1 : -1) * i * u * 0.7;
+    cx.beginPath(); cx.moveTo(sx, fy); cx.quadraticCurveTo(sx + u * 1.1, fy + (up ? u * 0.7 : -u * 0.7), sx + u * 0.8, fy + (up ? u * 1.8 : -u * 1.8)); cx.stroke();
+  }
+}
+let scrollX = 0;
+function drawRead() {
+  const G = staffGeom(); drawStaffLines(G);
+  if (!run) return;
+  const left = G.gap * 5, bw = G.gap * 4.2;          // room per beat
+  const xs = []; let x = 0;
+  run.notes.forEach((n, i) => { if (i && run.notes[i - 1].bar !== n.bar) x += G.gap * 1.4; xs.push(x); x += Math.max(G.gap * 2.9, n.len * bw); });
+  const cur = Math.min(run.i, run.notes.length - 1);
+  const want = xs[cur] - Math.max(G.gap * 2, (cw - left) * 0.22);
+  scrollX += (Math.max(-G.gap * 2, want) - scrollX) * 0.15;
+  cx.save(); cx.beginPath(); cx.rect(left, 0, cw - left, ch); cx.clip();
+  run.notes.forEach((n, i) => {
+    const px = left + xs[i] - scrollX;
+    if (i && run.notes[i - 1].bar !== n.bar) { cx.fillStyle = '#636e72'; cx.fillRect(px - G.gap * 1.6, G.bottom - G.gap * 4, 1.6, G.gap * 4); }
+    if (px < left - G.gap * 4 || px > cw + G.gap * 4) return;
+    if (i === run.i) { cx.fillStyle = 'rgba(255,107,157,.18)'; cx.fillRect(px - G.gap * 1.2, G.bottom - G.gap * 6, G.gap * 2.4, G.gap * 8); }
+    drawNote(px, n, G, i < run.i ? '#b2bec3' : i === run.i ? '#e54b82' : '#2d3436');
+    if (n.tied) {
+      const prev = left + xs[i - 1] - scrollX, ty = G.y(n.m) + G.gap * 0.8;
+      cx.lineWidth = 2; cx.beginPath(); cx.moveTo(prev, ty); cx.quadraticCurveTo((prev + px) / 2, ty + G.gap, px, ty); cx.stroke();
+    } else if (showLabels) {
+      cx.fillStyle = i === run.i ? '#e54b82' : '#636e72'; cx.textAlign = 'center';
+      cx.font = '600 ' + clamp(G.gap, 11, 17) + 'px Mitr, sans-serif';
+      cx.fillText(SOLFA[n.m % 12], px, Math.min(ch - 6, G.bottom + G.gap * 3.6));
+    }
+  });
+  cx.restore();
+}
+let freeAt = 0;
+function freeNote(m) { recent.push({ m, len: 1 }); if (recent.length > 8) recent.shift(); freeAt = performance.now(); }
+function drawFree() {
+  const G = staffGeom(); drawStaffLines(G);
+  const left = G.gap * 5.5, step = Math.min(G.gap * 4, (cw - left - G.gap * 2) / 8);
+  recent.forEach((n, i) => {
+    const x = left + i * step;
+    drawNote(x, n, G, i === recent.length - 1 ? '#e54b82' : '#2d3436');
+    cx.fillStyle = '#636e72'; cx.textAlign = 'center'; cx.font = '600 ' + clamp(G.gap, 11, 17) + 'px Mitr, sans-serif';
+    cx.fillText(SOLFA[n.m % 12] || SOLFA[(n.m - 1) % 12] + '♯', x, Math.min(ch - 6, G.bottom + G.gap * 3.6));
+  });
+}
+
+// ----- which part of the keyboard to show -----
+function follow() {
+  if (!run || run.done) return;
+  let i = run.i;
+  if (mode === 'listen') { i = run.notes.findIndex((n) => n.at + n.len > run.pos); if (i < 0) return; }
+  let lo = null, hi = null;
+  for (let k = i; k < run.notes.length && k < i + 8; k++) {
+    const x = keyX(run.notes[k].m), a = lo === null ? x : Math.min(lo, x), b = hi === null ? x : Math.max(hi, x);
+    if (b - a > shown - 1) break;
+    lo = a; hi = b;
+  }
+  if (lo === null) return;
+  if (lo - 0.5 < viewTo || hi + 0.5 > viewTo + shown) viewTo = clamp(Math.round((lo + hi) / 2 - shown / 2), 0, WHITES.length - shown);
+}
+
+// ============================================================================
+// Loop
+// ============================================================================
+let last = 0, hinted = null;
+function setHint(m) {
+  if (hinted === m) return;
+  if (hinted !== null) keyEls[hinted].classList.remove('hint');
+  hinted = m;
+  if (m !== null) keyEls[m].classList.add('hint');
+}
+function step(dt) {
+  let hint = null;
+  if (run) {
+    if (mode === 'listen' && run.playing) {
+      run.pos += dt / beatSec();
+      while (run.i < run.notes.length && run.notes[run.i].at <= run.pos) {
+        const n = run.notes[run.i++];
+        if (n.tied) continue;
+        const off = startNote(n.m, 0.85);
+        off(AC ? AC.currentTime + n.hold * beatSec() * 0.97 : 0);
+        run.off.push(off);
+      }
+      playChords(run.pos);
+      const cur = run.notes.find((n) => !n.tied && run.pos >= n.at && run.pos < n.at + n.hold - 0.06);
+      for (let m = LO; m <= HI; m++) keyEls[m].classList.toggle('down', (cur && cur.m === m) || [...fingers.values()].includes(m));
+      if (run.pos >= run.end + 0.5) { finish(); renderBars(); }
+    }
+    if ((mode === 'follow' || mode === 'read') && !run.done) {
+      skipTied();
+      const n = run.notes[run.i];
+      if (n) {
+        run.pos = Math.min(n.at, run.pos + dt / beatSec());
+        run.idle += dt;
+        if (mode === 'follow' ? run.pos >= n.at - 1.2 : run.idle > 5) hint = n.m;   // read mode: help only when stuck
+      }
+    }
+    liveLyric();
+    if (run.done && run.finishAt && performance.now() > run.finishAt) {
+      run.finishAt = 0;
+      if (mode === 'listen') { playingAnthem = false; startSong(); renderBars(); }
+      else showWin(run.stars);
+    }
+    follow();
+  }
+  setHint(hint);
+  if (Math.abs(view - viewTo) > 0.001) { view += (viewTo - view) * Math.min(1, dt * 7); layoutKeys(); }
+  sizeCanvas();
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (mode === 'free') drawFree(); else if (mode === 'read') drawRead(); else drawFall();
+}
+function tick(now) {
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  step(dt);
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', () => { setShown(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'listen' && run && run.playing) { startSong(); renderBars(); } });
+document.addEventListener('pointerdown', ensureAudio, { once: true });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTouchEnd < 300 && !e.target.closest('.kbd, button')) e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+
+$('stage').classList.add('paper');
+renderBars();
+setShown();
+ensureAudio();
+requestAnimationFrame(tick);
+
+// Every line the game can say — `index.html?lines` prints them for tools/gen_voice.py.
+VoiceClips.lines(() => [...Object.values(SAY), ...SONGS.filter((s) => s.id !== 'anthem').map((s) => s.name)]);
+</script>
+<script>
+/* Auto-update: offer a "tap to update" pill when a new version is deployed
+   (never reload on its own while a child is playing). */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var sw = navigator.serviceWorker, reloading = false, shown = false;
+  if (sw.controller) {
+    sw.addEventListener('controllerchange', function () {
+      if (reloading) return; reloading = true; location.reload();
+    });
+  }
+  function offer(worker) {
+    if (shown || !worker || !sw.controller) return;
+    shown = true;
+    var st = document.createElement('style');
+    st.textContent = '@keyframes swUpIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translateX(-50%)}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.textContent = '✨ มีเวอร์ชันใหม่ · แตะอัปเดต';
+    b.setAttribute('style', 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));'
+      + 'transform:translateX(-50%);z-index:99999;font-family:inherit;font-size:16px;font-weight:600;'
+      + 'color:#fff;background:#ff6b9d;border:3px solid #e54b82;border-radius:999px;padding:11px 20px;'
+      + 'box-shadow:0 4px 0 rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:swUpIn .3s ease;');
+    b.onclick = function () { b.disabled = true; b.textContent = '⏳ กำลังอัปเดต…'; worker.postMessage({ type: 'skipWaiting' }); };
+    document.body.appendChild(b);
+  }
+  function track(w) {
+    if (!w) return;
+    if (w.state === 'installed') { offer(w); return; }
+    w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+  }
+  function watch(reg) {
+    if (!reg) return;
+    if (reg.waiting) offer(reg.waiting);
+    track(reg.installing);
+    reg.addEventListener('updatefound', function () { track(reg.installing); });
+    function check() { reg.update().catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+    setInterval(check, 60000);
+  }
+  sw.getRegistration().then(watch).catch(function () {});
+})();
+</script>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c482e4c3c51640e49646e4d60f52d282"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
