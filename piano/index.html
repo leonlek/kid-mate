@@ -612,7 +612,7 @@ function drawRead() {
   if (!run) return;
   const left = G.gap * 5, bw = G.gap * 4.2;          // room per beat
   const xs = []; let x = 0;
-  run.notes.forEach((n, i) => { if (i && run.notes[i - 1].bar !== n.bar) x += G.gap * 1.4; xs.push(x); x += Math.max(G.gap * 2.9, n.len * bw); });
+  run.notes.forEach((n, i) => { if (i && run.notes[i - 1].bar !== n.bar) x += G.gap * 1.4; xs.push(x); x += Math.max(G.gap * 2.9, G.fs * 2.1, n.len * bw); });
   const cur = Math.min(run.i, run.notes.length - 1);
   const want = xs[cur] - Math.max(G.gap * 2, (cw - left) * 0.22);
   scrollX += (Math.max(-G.gap * 2, want) - scrollX) * 0.15;
