@@ -63,6 +63,7 @@
   .win .stars { font-size: 46px; }
   .win .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   @media (max-height: 480px) {
+    .info { top: 2px; } .info span { font-size: 12px; padding: 0 10px; }
     .bar.top { min-height: 54px; padding-bottom: 3px; }
     .bar { padding-top: 3px; padding-bottom: 3px; }
     .chip { min-height: 44px; font-size: 14px; padding: 2px 11px; }
@@ -547,10 +548,20 @@ function roundRect(x, y, w, h, r) {
 // ----- staff (treble clef) -----
 // diatonic step counted from middle C: C4=0, D4=1 … ; the bottom line (E4) is step 2.
 const diat = (m) => (Math.floor(m / 12) - 5) * 7 + { 0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5, 11: 6 }[m % 12];
-function staffGeom() {
-  const gap = clamp(Math.min(ch / 11, cw / 34), 8, 22);                        // space between lines
-  const bottom = ch / 2 + gap * 2.4;
-  return { gap, bottom, y: (m) => bottom - (diat(m) - 2) * gap / 2 };
+// Sized so the notes in `ms` and one row of names UNDER the lowest note head all fit.
+function staffGeom(ms) {
+  let above = 4, depth = 0;                               // in line spaces, from the bottom line
+  for (const m of ms) {
+    const h = (diat(m) - 2) / 2;
+    above = Math.max(above, h + (diat(m) < 6 ? 3.2 : 0.5));   // stems go up below the middle line
+    depth = Math.max(depth, -h);
+  }
+  const fontFor = (g) => clamp(g, 11, 17), used = (g) => (above + depth + 0.5) * g + fontFor(g) * 1.35 + 6;
+  const top = $('info').textContent ? $('info').offsetHeight + 4 : 0;   // keep clear of the lyric line
+  let gap = clamp(cw / 34, 6, 22);                        // space between lines
+  while (gap > 6 && used(gap) > ch - top) gap -= 0.5;
+  const bottom = top + Math.max(0, (ch - top - used(gap)) / 2) + above * gap, fs = fontFor(gap);
+  return { gap, bottom, fs, nameY: bottom + (depth + 0.5) * gap + fs * 1.35, y: (m) => bottom - (diat(m) - 2) * gap / 2 };
 }
 function drawClef(x, G) {
   const u = G.gap, gy = G.bottom - u;                       // the clef curls round the G line
@@ -597,7 +608,7 @@ function drawNote(x, n, G, colour) {
 }
 let scrollX = 0;
 function drawRead() {
-  const G = staffGeom(); drawStaffLines(G);
+  const G = staffGeom(run ? run.notes.map((n) => n.m) : []); drawStaffLines(G);
   if (!run) return;
   const left = G.gap * 5, bw = G.gap * 4.2;          // room per beat
   const xs = []; let x = 0;
@@ -616,10 +627,9 @@ function drawRead() {
       const prev = left + xs[i - 1] - scrollX, ty = G.y(n.m) + G.gap * 0.8;
       cx.lineWidth = 2; cx.beginPath(); cx.moveTo(prev, ty); cx.quadraticCurveTo((prev + px) / 2, ty + G.gap, px, ty); cx.stroke();
     } else {
-      const fs = clamp(G.gap, 11, 17);
       cx.fillStyle = i === run.i ? '#e54b82' : '#636e72';
-      cx.font = '600 ' + fs + 'px Mitr, sans-serif';
-      noteName(n.m, px, Math.min(ch - 6, G.bottom + G.gap * 3.6), fs);
+      cx.font = '600 ' + G.fs + 'px Mitr, sans-serif';
+      noteName(n.m, px, G.nameY, G.fs);
     }
   });
   cx.restore();
@@ -627,14 +637,13 @@ function drawRead() {
 let freeAt = 0;
 function freeNote(m) { recent.push({ m, len: 1 }); if (recent.length > 8) recent.shift(); freeAt = performance.now(); }
 function drawFree() {
-  const G = staffGeom(); drawStaffLines(G);
+  const G = staffGeom([55, 76, ...recent.map((n) => n.m)]); drawStaffLines(G);
   const left = G.gap * 5.5, step = Math.min(G.gap * 4, (cw - left - G.gap * 2) / 8);
   recent.forEach((n, i) => {
     const x = left + i * step;
     drawNote(x, n, G, i === recent.length - 1 ? '#e54b82' : '#2d3436');
-    const fs = clamp(G.gap, 11, 17);
-    cx.fillStyle = '#636e72'; cx.font = '600 ' + fs + 'px Mitr, sans-serif';
-    noteName(n.m, x, Math.min(ch - 6, G.bottom + G.gap * 3.6), fs);
+    cx.fillStyle = '#636e72'; cx.font = '600 ' + G.fs + 'px Mitr, sans-serif';
+    noteName(n.m, x, G.nameY, G.fs);
   });
 }
 
