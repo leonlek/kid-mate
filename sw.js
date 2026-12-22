@@ -5,7 +5,7 @@
 //     responses are cached opportunistically so fonts (and anything else the
 //     user touches) survive the next offline visit.
 // Bump CACHE when shell files change so old caches are evicted on activate.
-const CACHE = 'kid-games-v161';
+const CACHE = 'kid-games-v162';
 // Voice clips (<game>/voice/<hash>.mp3) are named by content hash, so they never go
 // stale: they live in their own cache that a CACHE bump does NOT wipe. Otherwise every
 // deploy deletes them and an offline session falls back to the robotic device voice.
@@ -218,6 +218,11 @@ const SHELL = [
   './flower-garden/index.html',
   './animal-piano/',
   './animal-piano/index.html',
+  './world-time/',
+  './world-time/index.html',
+  './world-time/cities.js',
+  './world-time/voice/map.js',
+  './solar-system/tex/2k_earth_daymap.jpg',
   './piano/',
   './piano/index.html',
   './piano/voice/map.js',
@@ -282,6 +287,10 @@ self.addEventListener('fetch', (event) => {
   // beacon.min.js forever, and an offline miss must fail silently (no counts) —
   // not poison the cache with an error response.
   if (req.url.indexOf('cloudflareinsights.com') !== -1) return;
+
+  // Live temperature for เวลารอบโลก must never come from the cache; offline the game
+  // shows the monthly mean instead. (The climate numbers are baked into cities.js.)
+  if (req.url.indexOf('api.open-meteo.com') !== -1) return;
 
   // HTML navigations (the hub + each game shell) are NETWORK-FIRST so a fresh
   // deploy shows up on the next online launch — WITHOUT waiting for the SW
