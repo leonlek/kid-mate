@@ -197,6 +197,7 @@ const NAMES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 // Parse a score into notes {m, at, len, bar, tied} and bar lines (in beats).
 function parse(song) {
+  if (song.mine) return { notes: song.mine.slice(), bars: [], end: song.end };
   const notes = [], bars = [];
   let t = 0, tie = null;
   song.score.split('|').forEach((bar, bi) => {
@@ -276,6 +277,9 @@ const SAY = {
   recStart: 'กำลังอัด เล่นได้เลย',
   recDone: 'อัดเสร็จแล้ว กดปุ่มฟังได้เลย',
   recEmpty: 'ยังไม่ได้เล่นเลย ลองอัดใหม่นะ',
+  recFull: 'เก็บได้หกเพลงแล้ว ลบเพลงเก่าก่อนนะ',
+  recDel: 'ลบเพลงแล้ว',
+  mySong: 'เพลงของหนู',
 };
 let playingAnthem = false;
 function say(text) {
@@ -352,7 +356,47 @@ function press(m) {
 // in seconds, counted from the first note. The last take is kept on the device.
 // ============================================================================
 const REC_SECONDS = 90, REC_NOTES = 400;
-let take = (() => { try { const a = JSON.parse(localStorage.getItem('pianoRec') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+// The family's own songs: up to six takes, each with an animal so a non-reader can pick it.
+// They never leave the device (localStorage).
+const FACES = ['🐶', '🐱', '🐰', '🐻', '🦊', '🐸'];
+let mine = (() => {
+  try {
+    const a = JSON.parse(localStorage.getItem('pianoMine') || 'null');
+    if (Array.isArray(a)) return a;
+    const old = JSON.parse(localStorage.getItem('pianoRec') || '[]');     // the single take of the first version
+    return old.length ? [{ id: 'my1', e: FACES[0], notes: old }] : [];
+  } catch (e) { return []; }
+})();
+let picked = mine.length ? mine[mine.length - 1].id : null, sureDelete = 0;
+const current = () => mine.find((x) => x.id === picked);
+const saveMine = () => { try { localStorage.setItem('pianoMine', JSON.stringify(mine)); } catch (e) {} };
+// a take as a song for the other modes: 1 beat = 1 second, note values rounded for the staff
+const songCache = {};
+function asSong(x) {
+  if (songCache[x.id]) return songCache[x.id];
+  const notes = x.notes.map((n, k) => {
+    const hold = Math.min(n.d || 0.5, 8);
+    const len = [0.25, 0.5, 1, 1.5, 2, 3, 4].reduce((a, b) => (Math.abs(b - hold) < Math.abs(a - hold) ? b : a));
+    return { m: n.m, at: n.t, len, hold, bar: 0, k, tied: false };
+  });
+  return (songCache[x.id] = { id: x.id, chip: x.e + ' เพลงของหนู', name: x.e + ' เพลงของหนู', bpm: 60, pickup: 0, chords: [],
+    mine: notes, end: Math.max(...notes.map((n) => n.at + n.hold)) });
+}
+function deleteTake() {
+  const x = current();
+  if (!x) return;
+  if (!sureDelete) {                       // no dialog: the button asks, a second tap deletes
+    sureDelete = setTimeout(() => { sureDelete = 0; renderBars(); }, 3000);
+    return;
+  }
+  clearTimeout(sureDelete); sureDelete = 0; stopPlay();
+  mine = mine.filter((y) => y !== x); saveMine();
+  delete store[x.id]; delete songCache[x.id];
+  try { localStorage.setItem('pianoStars', JSON.stringify(store)); } catch (e) {}
+  if (song.id === x.id) { song = ANTHEM; part = -1; }
+  picked = mine.length ? mine[mine.length - 1].id : null;
+  say(SAY.recDel);
+}
 let rec = null;       // recording: {t0, notes, open}
 let play = null;      // playing back: {t0, i, on}
 const now = () => performance.now() / 1000;
@@ -368,6 +412,7 @@ function recNote(m) {
   if (rec.notes.length >= REC_NOTES) { stopRec(); renderBars(); }
 }
 function startRec() {
+  if (mine.length >= FACES.length) { say(SAY.recFull); return; }
   stopPlay(); recent = [];
   rec = { t0: null, notes: [], open: new Set() };
   updateInfo(); say(SAY.recStart);
@@ -376,16 +421,17 @@ function stopRec(quiet) {
   if (!rec) return;
   rec.open.forEach((close) => close());
   const notes = rec.notes; rec = null;
-  if (notes.length) {          // an empty take never erases the last one
-    take = notes;
-    try { localStorage.setItem('pianoRec', JSON.stringify(take)); } catch (e) {}
+  if (notes.length) {
+    const x = { id: 'my' + Date.now(), e: FACES.find((f) => !mine.some((y) => y.e === f)), notes };
+    mine.push(x); picked = x.id; saveMine();
   }
   updateInfo();
   if (!quiet) say(notes.length ? SAY.recDone : SAY.recEmpty);
 }
 function startPlay() {
+  if (!current()) return;
   stopRec(true); hush(); recent = [];
-  play = { t0: now() + 0.25, i: 0, on: [] };
+  play = { t0: now() + 0.25, i: 0, on: [], take: current().notes };
   updateInfo();
 }
 function stopPlay() {
@@ -403,8 +449,8 @@ function stepTake() {
   if (!play) return;
   const t = now() - play.t0;
   play.on = play.on.filter((v) => { if (t < v.end) return true; letGo(v); return false; });
-  while (play.i < take.length && take[play.i].t <= t) {
-    const n = take[play.i++];
+  while (play.i < play.take.length && play.take[play.i].t <= t) {
+    const n = play.take[play.i++];
     play.on = play.on.filter((v) => { if (v.m !== n.m) return true; v.off(); return false; });
     play.on.push({ m: n.m, end: n.t + Math.min(n.d || 0.5, 8), off: startNote(n.m, 0.85) });
     keyEls[n.m].classList.add('down');
@@ -412,7 +458,7 @@ function stepTake() {
     const x = keyX(n.m);          // bring the key into view
     if (x - 0.5 < viewTo || x + 0.5 > viewTo + shown) viewTo = clamp(Math.round(x - shown / 2), 0, WHITES.length - shown);
   }
-  if (play.i >= take.length && !play.on.length) { stopPlay(); renderBars(); }
+  if (play.i >= play.take.length && !play.on.length) { stopPlay(); renderBars(); }
 }
 function lift(m) {
   if ([...fingers.values()].includes(m)) return;
@@ -453,7 +499,7 @@ function partRange() {
 function newRun() {
   const { P, a, b } = partRange();
   const notes = P.notes.slice(a, b);
-  const start = notes[0].at, end = notes[notes.length - 1].at + notes[notes.length - 1].len;
+  const start = notes[0].at, end = song.mine ? song.end : notes[notes.length - 1].at + notes[notes.length - 1].len;
   return { notes, bars: P.bars, start, end, pos: start - 2, i: 0, wrong: 0, playing: mode !== 'listen', done: false,
     chords: song.chords.filter((c) => c[0] >= start && c[0] < end), ci: 0, idle: 0, off: [] };
 }
@@ -569,15 +615,23 @@ function setMode(m) {
 function shift(d) { viewTo = clamp(Math.round(viewTo) + d, 0, WHITES.length - shown); }
 function renderBars() {
   chips($('modes'), MODES.map(([id, label]) => [label, mode === id, () => setMode(id)]));
-  $('songs').style.display = mode === 'free' ? 'none' : '';
-  chips($('songs'), SONGS.map((s) => [s.chip + (store[s.id] ? ' ' + '★'.repeat(store[s.id]) : ''), song === s, () => {
-    song = s; part = s.id === 'anthem' ? part : -1; startSong(); updateInfo();
-    if (mode !== 'free') say(s.id === 'anthem' ? SAY.anthem : s.name);
-  }]));
+  // free play: this row holds the family's songs; other modes: every song
+  if (mode === 'free') {
+    $('songs').style.display = mine.length && !rec ? '' : 'none';
+    const row = mine.map((x) => [x.e, x.id === picked, () => { picked = x.id; startPlay(); }, 'sq', 'เพลงของหนู ' + x.e]);
+    chips($('songs'), row);
+  } else {
+    $('songs').style.display = '';
+    chips($('songs'), [...SONGS, ...mine.map(asSong)].map((s) => [s.chip + (store[s.id] ? ' ' + '★'.repeat(store[s.id]) : ''), song === s, () => {
+      song = s; part = s.id === 'anthem' ? part : -1; startSong(); updateInfo();
+      say(s.id === 'anthem' ? SAY.anthem : s.mine ? SAY.mySong : s.name);
+    }]));
+  }
   const o = [];
   if (mode === 'free') {
     o.push([rec ? '⏹️ หยุดอัด' : '⏺️ อัด', !!rec, () => { if (rec) stopRec(); else startRec(); }]);
-    if (take.length && !rec) o.push([play ? '⏹️ หยุด' : '▶️ ฟังที่อัด', !!play, () => { if (play) stopPlay(); else startPlay(); }]);
+    if (current() && !rec) o.push([play ? '⏹️ หยุด' : '▶️ ฟัง', !!play, () => { if (play) stopPlay(); else startPlay(); }]);
+    if (current() && !rec) o.push([sureDelete ? '🗑️ ลบจริง?' : '🗑️', !!sureDelete, deleteTake, 'sq', 'ลบเพลงที่เลือก']);
   }
   if (mode === 'listen') o.push([run && run.playing ? '⏹️ หยุด' : '▶️ เล่นเพลง', !!(run && run.playing), () => {
     if (run && run.playing) { startSong(); return; }
@@ -590,12 +644,12 @@ function renderBars() {
     for (let k = 0; k < 8; k++) o.push(['ท่อน ' + (k + 1) + (store['anthem:' + k] ? '⭐' : ''), part === k, () => { part = k; startSong(); }, 'sq', 'ท่อน ' + (k + 1)]);
   }
   if (mode === 'listen' || mode === 'follow') for (const [v, l] of [[0.6, '🐢 ช้า'], [0.8, '🚶 กลาง'], [1, '🐇 จริง']]) o.push([l, speed === v, () => { speed = v; if (mode === 'listen') startSong(); }]);
-  if (mode !== 'free') o.push(['🎶 คอร์ด', chordsOn, () => { chordsOn = !chordsOn; }]);
+  if (mode !== 'free' && !song.mine) o.push(['🎶 คอร์ด', chordsOn, () => { chordsOn = !chordsOn; }]);
   o.push([['🔤 โด เร มี', '🔢 1 2 3', '🚫 ไม่มีชื่อ'][labelMode], labelMode !== 2, () => setLabels((labelMode + 1) % 3)]);
-  if (mode === 'free') o.push(['🦶 คันเหยียบ', sustain, () => {
+  if (mode === 'free') o.push(['🦶', sustain, () => {
     sustain = !sustain;
     if (!sustain) { const held = new Set(fingers.values()); for (const m in sounding) if (!held.has(+m)) { sounding[m](); delete sounding[m]; } }
-  }]);
+  }, 'sq', 'คันเหยียบ']);
   o.push([null]);
   o.push(['◀', false, () => shift(-3), 'sq', 'เลื่อนคีย์ไปเสียงต่ำ']);
   o.push(['▶', false, () => shift(3), 'sq', 'เลื่อนคีย์ไปเสียงสูง']);
