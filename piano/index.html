@@ -266,6 +266,9 @@ const SAY = {
   star2: 'ดีมาก ได้สองดาว',
   star1: 'เล่นจบแล้ว เก่งมาก ลองอีกรอบนะ',
   anthem: 'เพลงชาติไทย เวลาได้ยินเพลงชาติ ให้ยืนตรง',
+  recStart: 'กำลังอัด เล่นได้เลย',
+  recDone: 'อัดเสร็จแล้ว กดปุ่มฟังได้เลย',
+  recEmpty: 'ยังไม่ได้เล่นเลย ลองอัดใหม่นะ',
 };
 let playingAnthem = false;
 function say(text) {
@@ -334,7 +337,75 @@ function press(m) {
   if (sounding[m]) sounding[m]();
   keyEls[m].classList.add('down');
   if (navigator.vibrate) navigator.vibrate(8);
-  if (!guided(m)) { sounding[m] = startNote(m, 0.85); if (mode === 'free') freeNote(m); }
+  if (!guided(m)) { sounding[m] = startNote(m, 0.85); if (mode === 'free') { freeNote(m); recNote(m); } }
+}
+
+// ============================================================================
+// Record & play back (free play). The notes are stored, not audio: [{m, t, d}]
+// in seconds, counted from the first note. The last take is kept on the device.
+// ============================================================================
+const REC_SECONDS = 90, REC_NOTES = 400;
+let take = (() => { try { const a = JSON.parse(localStorage.getItem('pianoRec') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let rec = null;       // recording: {t0, notes, open}
+let play = null;      // playing back: {t0, i, on}
+const now = () => performance.now() / 1000;
+function recNote(m) {
+  if (!rec) return;
+  if (rec.t0 === null) rec.t0 = now();
+  const note = { m, t: +(now() - rec.t0).toFixed(3), d: 0 };
+  rec.notes.push(note);
+  // the note is as long as it sounds (finger or pedal), so wrap its release
+  const off = sounding[m], close = () => { if (!note.d && rec) note.d = +Math.max(0.12, now() - rec.t0 - note.t).toFixed(3); rec && rec.open.delete(close); };
+  rec.open.add(close);
+  sounding[m] = (at) => { close(); off(at); };
+  if (rec.notes.length >= REC_NOTES) { stopRec(); renderBars(); }
+}
+function startRec() {
+  stopPlay(); recent = [];
+  rec = { t0: null, notes: [], open: new Set() };
+  updateInfo(); say(SAY.recStart);
+}
+function stopRec(quiet) {
+  if (!rec) return;
+  rec.open.forEach((close) => close());
+  const notes = rec.notes; rec = null;
+  if (notes.length) {          // an empty take never erases the last one
+    take = notes;
+    try { localStorage.setItem('pianoRec', JSON.stringify(take)); } catch (e) {}
+  }
+  updateInfo();
+  if (!quiet) say(notes.length ? SAY.recDone : SAY.recEmpty);
+}
+function startPlay() {
+  stopRec(true); hush(); recent = [];
+  play = { t0: now() + 0.25, i: 0, on: [] };
+  updateInfo();
+}
+function stopPlay() {
+  if (!play) return;
+  const on = play.on; play = null;
+  on.forEach(letGo);
+  updateInfo();
+}
+function letGo(v) {
+  v.off();
+  if (![...fingers.values()].includes(v.m)) keyEls[v.m].classList.remove('down');
+}
+function stepTake() {
+  if (rec && rec.t0 !== null && now() - rec.t0 > REC_SECONDS) { stopRec(); renderBars(); }
+  if (!play) return;
+  const t = now() - play.t0;
+  play.on = play.on.filter((v) => { if (t < v.end) return true; letGo(v); return false; });
+  while (play.i < take.length && take[play.i].t <= t) {
+    const n = take[play.i++];
+    play.on = play.on.filter((v) => { if (v.m !== n.m) return true; v.off(); return false; });
+    play.on.push({ m: n.m, end: n.t + Math.min(n.d || 0.5, 8), off: startNote(n.m, 0.85) });
+    keyEls[n.m].classList.add('down');
+    freeNote(n.m);
+    const x = keyX(n.m);          // bring the key into view
+    if (x - 0.5 < viewTo || x + 0.5 > viewTo + shown) viewTo = clamp(Math.round(x - shown / 2), 0, WHITES.length - shown);
+  }
+  if (play.i >= take.length && !play.on.length) { stopPlay(); renderBars(); }
 }
 function lift(m) {
   if ([...fingers.values()].includes(m)) return;
@@ -451,7 +522,7 @@ function startSong() {
   updateInfo();
 }
 function updateInfo() {
-  let t = '';
+  let t = rec ? '⏺️ กำลังอัด…' : play ? '▶️ เพลงที่หนูเล่น' : '';
   if (mode !== 'free') t = song.id === 'anthem' ? (part >= 0 ? `ท่อน ${part + 1} · ${ANTHEM.lyrics[part]}` : '') : song.name;
   $('info').textContent = t;
 }
@@ -482,7 +553,7 @@ function chips(el, list) {
   el.scrollLeft = keep;
 }
 function setMode(m) {
-  stopSong(); mode = m; recent = [];
+  stopRec(true); stopPlay(); stopSong(); mode = m; recent = [];
   $('stage').classList.toggle('paper', m === 'free' || m === 'read');
   updateInfo();
   say(SAY[m]);
@@ -497,6 +568,10 @@ function renderBars() {
     if (mode !== 'free') say(s.id === 'anthem' ? SAY.anthem : s.name);
   }]));
   const o = [];
+  if (mode === 'free') {
+    o.push([rec ? '⏹️ หยุดอัด' : '⏺️ อัด', !!rec, () => { if (rec) stopRec(); else startRec(); }]);
+    if (take.length && !rec) o.push([play ? '⏹️ หยุด' : '▶️ ฟังที่อัด', !!play, () => { if (play) stopPlay(); else startPlay(); }]);
+  }
   if (mode === 'listen') o.push([run && run.playing ? '⏹️ หยุด' : '▶️ เล่นเพลง', !!(run && run.playing), () => {
     if (run && run.playing) { startSong(); return; }
     startSong(); run.playing = true; run.pos = run.start - 1;
@@ -728,6 +803,7 @@ function step(dt) {
     }
     follow();
   }
+  stepTake();
   setHint(hint);
   if (Math.abs(view - viewTo) > 0.001) { view += (viewTo - view) * Math.min(1, dt * 7); layoutKeys(); }
   sizeCanvas();
@@ -741,7 +817,11 @@ function tick(now) {
 }
 
 window.addEventListener('resize', () => { setShown(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'listen' && run && run.playing) { startSong(); renderBars(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  if (mode === 'listen' && run && run.playing) startSong();
+  stopRec(true); stopPlay(); renderBars();
+});
 document.addEventListener('pointerdown', ensureAudio, { once: true });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 let lastTouchEnd = 0;
