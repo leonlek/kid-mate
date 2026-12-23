@@ -245,6 +245,7 @@ const sayOne = (t) => VoiceClips.say(t, ensureAudio(), (x) => {
 });
 async function say(...parts) {
   hush(); const my = chain;
+  if (VoiceClips.preload) VoiceClips.preload(parts.filter((p) => typeof p === 'string'), ensureAudio());
   for (const p of parts) {
     if (my !== chain) return;
     await (typeof p === 'function' ? p() : sayOne(p));

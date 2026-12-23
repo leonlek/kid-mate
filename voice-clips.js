@@ -30,6 +30,33 @@ window.VoiceClips = (function () {
     if (!own) { try { own = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     return own;
   }
+  function load(id, ac) {
+    return bufs[id] || (bufs[id] = fetch('voice/' + id + '.mp3')
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))));
+  }
+  // The TTS files carry ~0.25 s of silence before the words and ~1 s after, which
+  // makes chained lines sound halting. Play only the spoken part (+ a short breath).
+  function span(buf) {
+    if (!buf.span) {
+      const d = buf.getChannelData(0), quiet = 0.006;
+      let a = 0, b = d.length - 1;
+      while (a < b && Math.abs(d[a]) < quiet) a++;
+      while (b > a && Math.abs(d[b]) < quiet) b--;
+      const from = Math.max(0, a / buf.sampleRate - 0.03);
+      buf.span = [from, Math.min(buf.duration, b / buf.sampleRate + 0.15) - from];
+    }
+    return buf.span;
+  }
+  // Fetch clips ahead of time so a chain doesn't wait on the network between parts.
+  function preload(texts, ac, lang) {
+    ac = ac || ctx();
+    if (!ac) return;
+    for (const t of texts) {
+      const id = (window.VOICE_MAP || {})[key(t, lang)];
+      if (id) load(id, ac).catch(() => { delete bufs[id]; });
+    }
+  }
   // Resolves true once the clip has played to the end (and nothing newer was asked for)
   // — lets a game chain lines; false if it fell back to TTS or was cut off.
   function say(text, ac, fallback, lang) {
@@ -37,14 +64,12 @@ window.VoiceClips = (function () {
     ac = ac || ctx();
     const my = token, id = (window.VOICE_MAP || {})[key(text, lang)];
     if (!id || !ac) { fallback(text); return Promise.resolve(false); }
-    const p = bufs[id] || (bufs[id] = fetch('voice/' + id + '.mp3')
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))));
+    const p = load(id, ac);
     return p.then((buf) => new Promise((done) => {
       if (my !== token) { done(false); return; }   // a newer line was asked for meanwhile
       const s = src = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination);
       s.onended = () => done(my === token && src === s);
-      s.start();
+      s.start(0, ...span(buf));
     }), () => { delete bufs[id]; if (my === token) fallback(text); return false; });
   }
   function lines(fn) {
@@ -58,5 +83,5 @@ window.VoiceClips = (function () {
     const pre = document.createElement('pre'); pre.id = 'voice-lines';
     pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
   }
-  return { say, stop, key, lines };
+  return { say, stop, preload, key, lines };
 })();
