@@ -530,9 +530,11 @@ function guided(m) {
   const off = startNote(m, 0.9);
   off(AC ? AC.currentTime + Math.max(0.35, n.hold * beatSec()) : 0);
   run.off.push(off);
-  keyEls[m].classList.remove('hint');
+  setHint(null);
   run.pos = Math.max(run.pos, n.at);
   run.i++; run.idle = 0; skipTied();
+  // same key again: blink the yellow off for a moment so it reads as "press once more"
+  if (run.notes[run.i] && run.notes[run.i].m === m) run.blink = performance.now() + 150;
   playChords(n.at + 0.01);
   if (run.i >= run.notes.length) finish();
   return true;
@@ -866,6 +868,7 @@ function step(dt) {
     follow();
   }
   stepTake();
+  if (run && performance.now() < run.blink) hint = null;
   setHint(hint);
   if (Math.abs(view - viewTo) > 0.001) { view += (viewTo - view) * Math.min(1, dt * 7); layoutKeys(); }
   sizeCanvas();
