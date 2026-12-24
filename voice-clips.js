@@ -67,7 +67,8 @@ window.VoiceClips = (function () {
     const p = load(id, ac);
     return p.then((buf) => new Promise((done) => {
       if (my !== token) { done(false); return; }   // a newer line was asked for meanwhile
-      const s = src = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination);
+      const s = src = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf;
+      g.gain.value = api.volume; s.connect(g); g.connect(ac.destination);
       s.onended = () => done(my === token && src === s);
       s.start(0, ...span(buf));
     }), () => { delete bufs[id]; if (my === token) fallback(text); return false; });
@@ -83,5 +84,7 @@ window.VoiceClips = (function () {
     const pre = document.createElement('pre'); pre.id = 'voice-lines';
     pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
   }
-  return { say, stop, preload, key, lines };
+  // a game whose own sounds are quieter than the clips can turn the voice down
+  const api = { say, stop, preload, key, lines, volume: 1 };
+  return api;
 })();

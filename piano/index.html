@@ -227,7 +227,7 @@ function ensureAudio() {
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     const comp = AC.createDynamicsCompressor();
     comp.threshold.value = -12; comp.ratio.value = 4;
-    master = AC.createGain(); master.gain.value = 0.9;
+    master = AC.createGain(); master.gain.value = 1.9;   // the samples are ~9 dB quieter than the voice clips
     master.connect(comp); comp.connect(AC.destination);
     for (const s of SAMPLES) {
       fetch('s/' + s + '.mp3').then((r) => r.arrayBuffer())
@@ -282,6 +282,7 @@ const SAY = {
   mySong: 'เพลงของหนู',
 };
 let playingAnthem = false;
+VoiceClips.volume = 0.7;
 function say(text) {
   if (playingAnthem) return;
   VoiceClips.say(text, ensureAudio(), (t) => {
