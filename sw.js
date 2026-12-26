@@ -5,7 +5,7 @@
 //     responses are cached opportunistically so fonts (and anything else the
 //     user touches) survive the next offline visit.
 // Bump CACHE when shell files change so old caches are evicted on activate.
-const CACHE = 'kid-games-v173';
+const CACHE = 'kid-games-v174';
 // Voice clips (<game>/voice/<hash>.mp3) are named by content hash, so they never go
 // stale: they live in their own cache that a CACHE bump does NOT wipe. Otherwise every
 // deploy deletes them and an offline session falls back to the robotic device voice.
@@ -236,6 +236,31 @@ const SHELL = [
   './world-time/cities.js',
   './world-time/voice/map.js',
   './solar-system/tex/2k_earth_daymap.jpg',
+  './drums/',
+  './drums/index.html',
+  './drums/voice/map.js',
+  './drums/s/crash1.mp3',
+  './drums/s/crash2.mp3',
+  './drums/s/hat1.mp3',
+  './drums/s/hat2.mp3',
+  './drums/s/kick1.mp3',
+  './drums/s/kick2.mp3',
+  './drums/s/mbass1.mp3',
+  './drums/s/mbass2.mp3',
+  './drums/s/mcym1.mp3',
+  './drums/s/mcym2.mp3',
+  './drums/s/msnare1.mp3',
+  './drums/s/msnare2.mp3',
+  './drums/s/snare1.mp3',
+  './drums/s/snare2.mp3',
+  './drums/s/tenorh1.mp3',
+  './drums/s/tenorh2.mp3',
+  './drums/s/tenorl1.mp3',
+  './drums/s/tenorl2.mp3',
+  './drums/s/tom1a.mp3',
+  './drums/s/tom1b.mp3',
+  './drums/s/tom2a.mp3',
+  './drums/s/tom2b.mp3',
   './piano/',
   './piano/index.html',
   './piano/voice/map.js',

@@ -194,6 +194,10 @@ Re-run after refreshing assets to keep attributions up to date.
 - `piano/s/*.mp3` — **Salamander Grand Piano** (Yamaha C5) by Alexander Holm, licensed
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Downloaded from
   https://tonejs.github.io/audio/salamander/ ; trimmed to 9 s with a fade-out and re-encoded.
+- `drums/s/` drum kit — **Virtuosity Drums** by Versilian Studios and Karoryfer Samples,
+  [CC0](https://github.com/sfzinstruments/virtuosity_drums); trimmed, mixed to mono, re-encoded.
+- `drums/s/` marching drums and cymbals (`mbass`, `msnare`, `tenor*`, `mcym`) — **Versilian
+  Community Sample Library**, [CC0](https://github.com/sgossner/VCSL); trimmed and re-encoded.
 - National anthem melody: transcribed from the official sheet of the Office of the Prime Minister
   ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phleng_Chat_Thai_Sheet_music_-_Official_version_since_2004.jpg));
   music by Phra Chenduriyang (d. 1968). The accompaniment chords are our own simple arrangement.
