@@ -69,7 +69,7 @@ const cv = $('cv'), cx = cv.getContext('2d');
 const FILES = { kick: ['kick1', 'kick2'], snare: ['snare1', 'snare2'], hat: ['hat1', 'hat2'], tom1: ['tom1a', 'tom1b'], tom2: ['tom2a', 'tom2b'], crash: ['crash1', 'crash2'],
   mbass: ['mbass1', 'mbass2'], msnare: ['msnare1', 'msnare2'], tenorh: ['tenorh1', 'tenorh2'], tenorl: ['tenorl1', 'tenorl2'], mcym: ['mcym1', 'mcym2'] };
 const GAIN = { hat: 0.55, crash: 0.65, mcym: 0.7, kick: 1.1, mbass: 1.1 };
-const PIANO = { 48: 'C3', 54: 'Fs3', 57: 'A3', 60: 'C4', 63: 'Ds4', 66: 'Fs4', 69: 'A4', 72: 'C5' };
+const PIANO = { 48: 'C3', 54: 'Fs3', 57: 'A3', 60: 'C4', 63: 'Ds4', 66: 'Fs4', 69: 'A4', 72: 'C5', 75: 'Ds5', 78: 'Fs5', 81: 'A5', 84: 'C6' };
 let AC = null, master = null;
 const BUF = {}, take = {};
 function ensureAudio() {
@@ -106,7 +106,10 @@ const click = (t, hi) => osc('sine', hi ? 1500 : 1000, t, 0.09, 0.25);
 function melody(m, t, d, brass) {
   if (brass) { const f = 440 * Math.pow(2, (m - 69) / 12); osc('sawtooth', f, t, d * 0.92, 0.09, 1800); osc('square', f / 2, t, d * 0.92, 0.035, 900); return; }
   let root = 60; for (const k in PIANO) if (Math.abs(k - m) < Math.abs(root - m)) root = +k;
-  if (BUF['p' + root]) scheduled.push(play(BUF['p' + root], 1.4, t, Math.pow(2, (m - root) / 12)));
+  if (BUF['p' + root]) {                       // let the key go after its length, like a real piano
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF['p' + root]; s.playbackRate.value = Math.pow(2, (m - root) / 12);
+    g.gain.setValueAtTime(1.4, t); g.gain.setTargetAtTime(0, t + Math.max(0.35, d), 0.12); s.connect(g); g.connect(master); s.start(t); s.stop(t + Math.max(0.35, d) + 1); scheduled.push(s);
+  }
   else osc('triangle', 440 * Math.pow(2, (m - 69) / 12), t, d, 0.2);
 }
 function silence() { scheduled.forEach((s) => { try { s.stop(); } catch (e) {} }); scheduled = []; }
@@ -146,6 +149,9 @@ const SAY = {
   tenor: 'กลองเทเนอร์ มีสองใบ ใบซ้ายเสียงสูง ใบขวาเสียงต่ำ',
   mcym: 'ฉาบคู่ ถือมือละใบ ประกบกันตรงจังหวะสำคัญ',
   anthem: 'เพลงชาติไทย วงดุริยางค์โรงเรียนบรรเลงตอนเคารพธงชาติ ตีอย่างตั้งใจนะ',
+  mine: 'เพลงที่หนูอัดจากเปียโน เลือกว่าจะตีตามใจ หรือตีตามโน้ต',
+  along: 'ฟังเพลงที่หนูอัดไว้ แล้วตีกลองตามใจเลย',
+  follow: 'ตีกลองตามจังหวะของเพลงที่หนูอัด ตีตอนวงกลมหดมาถึงกลอง',
   recStart: 'กำลังอัด ตีได้เลย',
   recDone: 'อัดเสร็จแล้ว กดปุ่มฟังได้เลย',
 };
@@ -367,8 +373,28 @@ const PART = {
   tenor: [[0, 'tenorh'], [1, 'tenorh'], [2, 'tenorl'], [3, 'tenorl']],
   mcym: [[1, 'mcym'], [3, 'mcym']],
 };
+// songs the family recorded in เปียโนของหนู (same device): notes {m, t seconds, d seconds}
+let mine = [], along = true;
+function loadMine() {
+  try {
+    const a = JSON.parse(localStorage.getItem('pianoMine') || 'null');
+    mine = Array.isArray(a) ? a.filter((x) => x && x.notes && x.notes.length) : [];
+  } catch (e) { mine = []; }
+  if (!TUNES[songId] && !mine.some((x) => x.id === songId)) songId = 'elephant';
+}
+const myTake = () => mine.find((x) => x.id === songId);
+function startMine(take) {
+  const first = take.notes[0].t, notes = take.notes.map((n) => ({ m: n.m, at: n.t - first, len: Math.min(n.d || 0.5, 8) }));
+  const end = Math.max(...notes.map((n) => n.at + n.len)) + 0.5, steps = [];
+  if (!along) {                                // a ring per piano note, skipping ones too close to hit
+    let last = -9;
+    for (const n of notes) if (n.at - last >= 0.45) { steps.push([n.at, [steps.length % 2 ? 'snare' : 'kick']]); last = n.at; }
+  }
+  startTimed(steps, 60, { tune: { notes, end }, along, free: true });   // 60 bpm: one beat = one second
+}
 function startSong() {
-  stopAll(); const T = TUNES[songId], m = tune(songId), steps = [];
+  stopAll(); if (myTake()) { startMine(myTake()); return; }
+  const T = TUNES[songId], m = tune(songId), steps = [];
   for (let b = 0; b < m.end; b++) {
     const need = [b % 2 ? 'snare' : 'kick']; if (hard) need.push('hat');
     steps.push([b, need]);
@@ -407,7 +433,7 @@ function startTimed(steps, bpm, extra = {}) {
   if (extra.tune) extra.tune.notes.forEach((n) => events.push([n.at, 'note', n]));
   if (extra.auto) extra.auto.forEach(([at, p]) => events.push([at, p]));
   events.sort((a, b) => a[0] - b[0]);
-  run = { beat, t0, notes, events, ei: 0, end: t0 + Math.max(end, extra.tune ? extra.tune.end : 0) * beat, extra: 0, brass: extra.brass, anthem: extra.anthem, lead: extra.lead || 0 };
+  run = { beat, t0, notes, events, ei: 0, end: t0 + Math.max(end, extra.tune ? extra.tune.end : 0) * beat, extra: 0, brass: extra.brass, anthem: extra.anthem, lead: extra.lead || 0, along: extra.along, free: extra.free };
   renderOpts();
 }
 function pump() {
@@ -420,6 +446,7 @@ function pump() {
     else hitSound(what, t, 0.45);
   }
   if (AC.currentTime > r.end + 0.6) {
+    if (r.along) { run = null; renderOpts(); return; }      // jamming along: no score
     const rate = r.notes.filter((n) => n.hit).length / r.notes.length;
     let s = rate >= 0.85 ? 3 : rate >= 0.65 ? 2 : rate >= 0.45 ? 1 : 0;
     if (r.extra > r.notes.length * 0.6) s = Math.min(s, 1);      // drumming non-stop isn't keeping time
@@ -433,7 +460,7 @@ function timedHit(p) {
 }
 
 function finish(s, anthem) {
-  const key = mode === 'learn' ? 'l' + (lesson + 1) : mode === 'song' ? songId + (hard ? 'H' : '') : (bandSong === 'anthem' ? 'anthem_' : 'band_') + inst;
+  const key = mode === 'learn' ? 'l' + (lesson + 1) : mode === 'song' ? songId + (hard && !myTake() ? 'H' : '') : (bandSong === 'anthem' ? 'anthem_' : 'band_') + inst;
   if (s) { stars[key] = Math.max(stars[key] || 0, s); save(); }
   waitRun = echo = tour = null;
   $('winStars').textContent = s ? starText(s) : '🔁';
@@ -505,8 +532,13 @@ function renderOpts() {
   } else if (mode === 'song') {
     if (run) stop(); else chip('opts', '▶ เริ่ม', false, startSong, 'go');
     for (const id of ['elephant', 'jingle']) chip('opts', TUNES[id].icon + ' ' + TUNES[id].name + '<small>' + (starText(stars[id + (hard ? 'H' : '')]) || '·') + '</small>', songId === id, () => { stopAll(); songId = id; renderOpts(); });
-    chip('opts', hard ? '🔥 3 ชิ้น' : '🙂 2 ชิ้น', false, () => { stopAll(); hard = !hard; renderOpts(); });
-    speed();
+    for (const x of mine) chip('opts', x.e + '<small>' + (starText(stars[x.id]) || '·') + '</small>', songId === x.id, () => { stopAll(); songId = x.id; renderOpts(); caption('mine'); });
+    if (myTake()) {
+      for (const [v, label] of [[true, '🎈 ตามใจ'], [false, '🎯 ตามโน้ต']]) chip('opts', label, along === v, () => { stopAll(); along = v; renderOpts(); caption(v ? 'along' : 'follow'); });
+    } else {
+      chip('opts', hard ? '🔥 3 ชิ้น' : '🙂 2 ชิ้น', false, () => { stopAll(); hard = !hard; renderOpts(); });
+      speed();
+    }
   } else {
     if (run) stop(); else chip('opts', '▶ เริ่ม', false, startBand, 'go');
     const anthem = bandSong === 'anthem';
@@ -525,7 +557,7 @@ function renderOpts() {
   const sel = $('opts').querySelector('.on'); if (sel && mode !== 'band') sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function setMode(m) {
-  stopAll(); mode = m; sticks = [];
+  stopAll(); mode = m; sticks = []; if (m === 'song') loadMine();
   $('modes').innerHTML = '';
   for (const [id, label] of [['free', '🥁 ตีอิสระ'], ['learn', '📚 เรียน'], ['song', '🎵 ตีกับเพลง'], ['band', '🎺 วงดุริยางค์']]) chip('modes', label, mode === id, () => setMode(id));
   if (mode === 'learn') { lesson = 0; while (lesson < LESSONS.length - 1 && stars['l' + (lesson + 1)]) lesson++; }
@@ -576,7 +608,7 @@ function frame(ms) {
     let beat = Math.floor((t - run.t0) / run.beat);
     if (beat >= 0 && run.lead) beat = Math.floor((t - run.t0) / run.beat - run.lead);   // count from the first full bar
     const inBar = ((beat % 4) + 4) % 4;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (run.free && beat >= 0 ? 0 : 4); i++) {      // a recorded song has no bar count
       const x = W / 2 + (i - 1.5) * 62, on = i === inBar && t > run.t0 - 4 * run.beat;
       ell(x, 30, on ? 27 : 22, on ? 27 : 22, on ? (beat < 0 ? '#ff6b9d' : '#ffd93d') : 'rgba(255,255,255,.35)');
       cx.fillStyle = '#2d3436'; cx.font = "600 28px 'Mitr', sans-serif"; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(i + 1, x, 32);
