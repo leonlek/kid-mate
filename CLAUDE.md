@@ -91,7 +91,7 @@ When you add a game (e.g. `memory-match`):
    - `<link rel="apple-touch-icon" href="../icons/icon.svg">`
 3. **Do NOT register a service worker from the game page.** The hub already registers it; its scope covers the whole origin. Registering from a sub-path requires the `Service-Worker-Allowed: /` header, which most static hosts don't set.
 4. **Add the 🏠 home button** linking to `../` (see `animal-race/index.html` for the pattern — fixed top-left, 52 px, pink border).
-5. **Add a card in the hub `index.html`** (`.games` grid) — big emoji, Thai title, one-sentence description.
+5. **Add a card in the hub `index.html`** (`.games` grid) — big emoji, Thai title, one-sentence description, and `data-added="YYYY-MM-DD"` (today). That date alone drives the ✨ มาใหม่ row (30 days, max 8, else latest 4) and the ใหม่! tag — never hand-write a tag.
 6. **Update `sw.js`'s `SHELL` array** — add `./<game-id>/` and `./<game-id>/index.html`. Bump the `CACHE` constant (e.g. `kid-games-v2`) so old caches evict.
 7. **Copy the Cloudflare Web Analytics beacon `<script>`** from any existing page into the new one, just before `</body>` — without it the game never shows up in the pageview report (see Phase 5 in section 9).
 8. **Any game that uses Web Audio must load `../audio-unlock.js` first in `<head>`** (before other scripts). It resumes `suspended`/`interrupted` contexts on every gesture and requests the `playback` audio session so iPad silent mode doesn't mute the game. Add it to every new game; no need to touch the game's own `ensureAudio()`.
