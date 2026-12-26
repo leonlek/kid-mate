@@ -145,6 +145,7 @@ const SAY = {
   msnare: 'กลองแต๊ก เสียงดังชัด ตีจังหวะถี่ๆ ให้วงคึกคัก',
   tenor: 'กลองเทเนอร์ มีสองใบ ใบซ้ายเสียงสูง ใบขวาเสียงต่ำ',
   mcym: 'ฉาบคู่ ถือมือละใบ ประกบกันตรงจังหวะสำคัญ',
+  anthem: 'เพลงชาติไทย วงดุริยางค์โรงเรียนบรรเลงตอนเคารพธงชาติ ตีอย่างตั้งใจนะ',
   recStart: 'กำลังอัด ตีได้เลย',
   recDone: 'อัดเสร็จแล้ว กดปุ่มฟังได้เลย',
 };
@@ -158,7 +159,7 @@ function say(k) {
 function hush() { VoiceClips.say('', ensureAudio(), () => {}); if (window.speechSynthesis) speechSynthesis.cancel(); }
 let capKey = 'free';
 function caption(k, extra, speak = true) { capKey = k; $('cap').textContent = SAY[k] + (extra ? ' · ' + extra : ''); if (speak) say(k); }
-$('cap').onclick = () => { ensureAudio(); say(capKey); };
+$('cap').onclick = () => { ensureAudio(); if (run && run.anthem) return; say(capKey); };   // no talking over the anthem
 
 // ============================================================================
 // Kits. Two layouts each (landscape / portrait), in their own units.
@@ -259,7 +260,7 @@ function strike(p, x, y) {
 let stars = {};
 try { stars = JSON.parse(localStorage.getItem('drumStars')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('drumStars', JSON.stringify(stars)); } catch (e) {} };
-let mode = 'free', inst = 'mbass', lesson = 0, songId = 'elephant', hard = false, slow = true;
+let mode = 'free', inst = 'mbass', lesson = 0, songId = 'elephant', bandSong = 'march', hard = false, slow = true;
 let run = null;          // timed play
 let waitRun = null;      // untimed lesson: the game waits
 let echo = null, tour = null, rec = null, timers = [];
@@ -343,12 +344,20 @@ function waitHit(p, x) {
 const TUNES = {
   elephant: { icon: '🐘', name: 'เพลงช้าง', bpm: 100, score: 'G4:2 G4:2 G4:3 G4:1 E4:1 D4:1 E4:1 G4:1 C4:3 G4:1 E4:1 D4:1 E4:1 C4:1 D4:1 C5:1 A4:1 C5:1 C5:1 A4:1 G4:1.5 C5:1.5 C5:1 A4:1.5 C5:.25 C5:1.25 A4:1 G4:1 C5:2 G4:1 A4:1 G4:1 E4:2 D4:2 C4:2' },
   jingle: { icon: '🔔', name: 'จิงเกิลเบลส์', bpm: 112, score: 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4' },
+  // เพลงชาติไทย: the same notes as เปียโนของหนู (official Prime Minister's Office sheet; ~ = tie)
+  anthem: { bpm: 98, pickup: 1.25, score: 'G3:.25 C4:.75 E4:.25 G4:1 G4:.75 G4:.25 A4:.75 G4:.25 F4:.75 A4:.25 G4:2 E4:1 E4:.75 F4:.25 E4:.75 D4:.25 D4:1~ D4:.75 D4:.25 D4:.75 E4:.25 D4:.75 C4:.25 C4:2 C4:.75 E4:.25 G4:1 G4:.75 G4:.25 A4:.75 G4:.25 F4:.75 A4:.25 G4:3 G4:.75 A4:.25 B4:.75 G4:.25 D5:1.75 D4:.25 A4:.75 B4:.25 A4:2 G4:1 G4:.75 A4:.25 G4:.5 F4:.5 D4:2 F4:.75 A4:.25 G4:.5 E4:.5 C4:2 C4:.75 E4:.25 D4:1 D4:.75 D4:.25 A4:1 B4:.75 A4:.25 G4:2~ G4:.75 C4:.25 C4:.75 E4:.25 G4:1 G4:.75 G4:.25 A4:.75 B4:.25 C5:.75 D5:.25 E5:2~ E5:.75 D5:.25 C5:.75 A4:.25 G4:.75 A4:.25 B4:.75 C5:.25 E5:.75 C5:.25 D5:.75 C5:.25 C5:2.5' },
   march: { bpm: 104, score: 'G4:1.5 F4:.5 E4:.75 G4:.25 C5:.75 D5:.25 E5:2 C5:2 A4:.75 A4:.25 A4:.75 B4:.25 C5:.75 C5:.25 B4:.75 A4:.25 G4:1 E4:1 G4:2 G4:1.5 F4:.5 E4:.75 G4:.25 C5:.75 D5:.25 E5:2 C5:1.5 C5:.5 D5:1 D5:1 C5:1 B4:1 C5:4' },
 };
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function tune(id) {
   let t = 0;
-  const notes = TUNES[id].score.split(' ').map((s) => { const [n, l] = s.split(':'), e = { m: 12 * (+n.slice(-1) + 1) + SEMI[n[0]], at: t, len: +l }; t += +l; return e; });
+  const notes = []; let tie = null;
+  for (const s of TUNES[id].score.split(' ')) {
+    const [n, l] = s.replace('~', '').split(':'), m = 12 * (+n.slice(-1) + 1) + SEMI[n[0]];
+    if (tie && tie.m === m) tie.len += +l; else notes.push(tie = { m, at: t, len: +l });
+    if (!s.endsWith('~')) tie = null;
+    t += +l;
+  }
   return { notes, end: t };
 }
 // one 4-beat bar of each marching part
@@ -366,12 +375,21 @@ function startSong() {
   }
   startTimed(steps, T.bpm * (slow ? 0.72 : 0.95), { tune: m });
 }
+// our own simple drum parts for the anthem (one 4-beat bar; the last bar is a single stroke)
+const ANTHEM_PART = {
+  mbass: [[0, 'mbass'], [2, 'mbass']],
+  msnare: [[0, 'msnare'], [1, 'msnare'], [1.5, 'msnare'], [2, 'msnare'], [3, 'msnare']],
+  mcym: [[0, 'mcym']],
+};
 function startBand() {
-  stopAll(); const m = tune('march'), n = Math.ceil(m.end / 4), steps = [], auto = [];
-  for (let b = 0; b < n; b++) for (const [name, part] of Object.entries(PART)) for (const [at, p] of part) {
-    if (name === inst) steps.push([b * 4 + at, [p]]); else auto.push([b * 4 + at, p]);
+  stopAll(); const anthem = bandSong === 'anthem', T = TUNES[bandSong], m = tune(bandSong), lead = T.pickup || 0;
+  const n = Math.ceil((m.end - lead) / 4), steps = [], auto = [];
+  for (let b = 0; b < n; b++) for (const [name, part] of Object.entries(anthem ? ANTHEM_PART : PART)) for (const [at, p] of part) {
+    if (anthem && b === n - 1 && at > 0) continue;
+    const beat = lead + b * 4 + at;
+    if (name === inst) steps.push([beat, [p]]); else auto.push([beat, p]);
   }
-  startTimed(steps, TUNES.march.bpm * (slow ? 0.75 : 1), { tune: m, auto, brass: true });
+  startTimed(steps, T.bpm * (slow ? (anthem ? 0.8 : 0.75) : 1), { tune: m, auto, brass: true, anthem, lead });
 }
 
 // ============================================================================
@@ -389,7 +407,7 @@ function startTimed(steps, bpm, extra = {}) {
   if (extra.tune) extra.tune.notes.forEach((n) => events.push([n.at, 'note', n]));
   if (extra.auto) extra.auto.forEach(([at, p]) => events.push([at, p]));
   events.sort((a, b) => a[0] - b[0]);
-  run = { beat, t0, notes, events, ei: 0, end: t0 + Math.max(end, extra.tune ? extra.tune.end : 0) * beat, extra: 0, brass: extra.brass };
+  run = { beat, t0, notes, events, ei: 0, end: t0 + Math.max(end, extra.tune ? extra.tune.end : 0) * beat, extra: 0, brass: extra.brass, anthem: extra.anthem, lead: extra.lead || 0 };
   renderOpts();
 }
 function pump() {
@@ -405,7 +423,7 @@ function pump() {
     const rate = r.notes.filter((n) => n.hit).length / r.notes.length;
     let s = rate >= 0.85 ? 3 : rate >= 0.65 ? 2 : rate >= 0.45 ? 1 : 0;
     if (r.extra > r.notes.length * 0.6) s = Math.min(s, 1);      // drumming non-stop isn't keeping time
-    run = null; finish(s);
+    const anthem = r.anthem; run = null; finish(s, anthem);
   }
 }
 function timedHit(p) {
@@ -414,8 +432,8 @@ function timedHit(p) {
   if (best) best.hit = true; else if (now > run.t0 - 0.3) run.extra++;
 }
 
-function finish(s) {
-  const key = mode === 'learn' ? 'l' + (lesson + 1) : mode === 'song' ? songId + (hard ? 'H' : '') : 'band_' + inst;
+function finish(s, anthem) {
+  const key = mode === 'learn' ? 'l' + (lesson + 1) : mode === 'song' ? songId + (hard ? 'H' : '') : (bandSong === 'anthem' ? 'anthem_' : 'band_') + inst;
   if (s) { stars[key] = Math.max(stars[key] || 0, s); save(); }
   waitRun = echo = tour = null;
   $('winStars').textContent = s ? starText(s) : '🔁';
@@ -425,7 +443,7 @@ function finish(s) {
   if (s && mode === 'learn' && lesson < LESSONS.length - 1) add('▶ บทต่อไป', 'go', () => { lesson++; renderOpts(); startLesson(); });
   $('win').hidden = false; renderOpts();
   caption(s ? 'star' + s : 'retry');
-  if (s) confetti();
+  if (s && !anthem) confetti();      // no party over the national anthem
 }
 function confetti() {
   for (let i = 0; i < 20; i++) {
@@ -491,13 +509,20 @@ function renderOpts() {
     speed();
   } else {
     if (run) stop(); else chip('opts', '▶ เริ่ม', false, startBand, 'go');
+    const anthem = bandSong === 'anthem';
+    for (const [id, label] of [['march', '🎖️ มาร์ช'], ['anthem', '🇹🇭 เพลงชาติ']]) chip('opts', label, bandSong === id, () => {
+      stopAll(); bandSong = id;
+      if (id === 'anthem' && inst === 'tenor') inst = 'mbass';
+      renderOpts(); caption(id === 'anthem' ? 'anthem' : 'band');
+    });
     for (const [id, label] of [['mbass', '🔴 กลองใหญ่'], ['msnare', '⚪ กลองแต๊ก'], ['tenor', '🔵 เทเนอร์'], ['mcym', '🟡 ฉาบคู่']]) {
-      chip('opts', label + '<small>' + (starText(stars['band_' + id]) || '·') + '</small>', inst === id, () => { stopAll(); inst = id; renderOpts(); caption(id); });
+      if (anthem && id === 'tenor') continue;
+      chip('opts', label + '<small>' + (starText(stars[(anthem ? 'anthem_' : 'band_') + id]) || '·') + '</small>', inst === id, () => { stopAll(); inst = id; renderOpts(); caption(id); });
     }
     speed();
   }
   $('opts').scrollLeft = keep;
-  const sel = $('opts').querySelector('.on'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const sel = $('opts').querySelector('.on'); if (sel && mode !== 'band') sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function setMode(m) {
   stopAll(); mode = m; sticks = [];
@@ -548,7 +573,9 @@ function frame(ms) {
     }
     for (const n of run.notes) if (n.hit && t - n.at < 0.3 && P[n.p]) { const [x, y, r] = P[n.p]; cx.font = '46px serif'; cx.textAlign = 'center'; cx.fillStyle = '#000'; cx.fillText('⭐', x, y - ryOf(n.p, r) - 14 - (t - n.at) * 60); }
     // beat counter
-    const beat = Math.floor((t - run.t0) / run.beat), inBar = ((beat % 4) + 4) % 4;
+    let beat = Math.floor((t - run.t0) / run.beat);
+    if (beat >= 0 && run.lead) beat = Math.floor((t - run.t0) / run.beat - run.lead);   // count from the first full bar
+    const inBar = ((beat % 4) + 4) % 4;
     for (let i = 0; i < 4; i++) {
       const x = W / 2 + (i - 1.5) * 62, on = i === inBar && t > run.t0 - 4 * run.beat;
       ell(x, 30, on ? 27 : 22, on ? 27 : 22, on ? (beat < 0 ? '#ff6b9d' : '#ffd93d') : 'rgba(255,255,255,.35)');
@@ -572,9 +599,9 @@ function frame(ms) {
 function drawParade(now) {
   const step = run ? (AC.currentTime - run.t0) / run.beat : 0;
   cx.fillStyle = '#8d8da8'; cx.fillRect(-600, 150, W + 1200, 14);
-  const who = ['🚩', '🎺', '🥁', '🎷', '🎺', '🪘'];
+  const still = bandSong === 'anthem', who = [still ? '🇹🇭' : '🚩', '🎺', '🥁', '🎷', '🎺', '🪘'];
   who.forEach((w, i) => {
-    const x = W * (i + 0.5) / who.length, bob = run && AC.currentTime > run.t0 ? Math.abs(Math.sin(step * Math.PI)) * 14 : 0;
+    const x = W * (i + 0.5) / who.length, bob = run && !still && AC.currentTime > run.t0 ? Math.abs(Math.sin(step * Math.PI)) * 14 : 0;
     cx.font = (layout === 'wide' ? 56 : 60) + 'px serif'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#000';
     cx.fillText('💂', x, 140 - bob); cx.fillText(w, x + 28, 150 - bob);
   });

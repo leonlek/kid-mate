@@ -277,7 +277,7 @@ Realistic piano (C3–C6, black keys, multi-touch, glide in free play), recorded
 
 ### กลองของหนู (`/drums/`)
 
-Real drum samples (`drums/s/`, two takes each, CC0 — see CREDITS.md). 🥁 free (multi-touch, record/play, not saved). 📚 8 lessons in `LESSONS`, unlocked in order: meet the drums → count 1-2-3-4 → echo (2–6 hits) → left/right on the snare halves → kick+snare → with hi-hat → rock beat → fill; new patterns are first learned untimed (the game waits), then played in time. 🎵 with เพลงช้าง / Jingle Bells (2 or 3 pieces). 🎺 วงดุริยางค์: march as กลองใหญ่ / กลองแต๊ก / เทเนอร์ / ฉาบคู่ while the rest of the band plays. Timed play = rings closing on the drum, ±0.3 s; constant drumming caps at ⭐. Stars in localStorage `drumStars`.
+Real drum samples (`drums/s/`, two takes each, CC0 — see CREDITS.md). 🥁 free (multi-touch, record/play, not saved). 📚 8 lessons in `LESSONS`, unlocked in order: meet the drums → count 1-2-3-4 → echo (2–6 hits) → left/right on the snare halves → kick+snare → with hi-hat → rock beat → fill; new patterns are first learned untimed (the game waits), then played in time. 🎵 with เพลงช้าง / Jingle Bells (2 or 3 pieces). 🎺 วงดุริยางค์: march as กลองใหญ่ / กลองแต๊ก / เทเนอร์ / ฉาบคู่ while the rest of the band plays — a march, or เพลงชาติ (melody = the piano game's official-sheet notes, drum parts are our own; the band stands still, nothing is spoken during it, no confetti). Timed play = rings closing on the drum, ±0.3 s; constant drumming caps at ⭐. Stars in localStorage `drumStars`.
 
 ### เวลารอบโลก (`/world-time/`)
 
