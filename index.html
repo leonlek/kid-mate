@@ -291,6 +291,7 @@
   .newgames .game-desc { display: none; }
   .newgames .age-badge { font-size: 12px; padding: 2px 8px; top: 4px; right: 4px; }
 
+  .games .game-card { padding-bottom: 46px; }      /* a strip of its own for the heart, under the text */
   .fav-btn {
     position: absolute; bottom: 6px; right: 6px; z-index: 3;
     width: 34px; height: 34px; border-radius: 999px; border: none; padding: 0;
@@ -304,6 +305,7 @@
 
   @media (max-width: 480px) {
     .fav-btn { width: 28px; height: 28px; font-size: 14px; bottom: 4px; right: 4px; }
+    .games .game-card { padding-bottom: 34px; }
   }
 
   .credits-footer {
